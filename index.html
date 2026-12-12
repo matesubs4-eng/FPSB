@@ -149,8 +149,7 @@ tr:hover td{background:#f8fafc}
     <label class="t">Password
       <div class="pw"><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
       <button type="button" onclick="togglePw()" aria-label="Show password" id="pwb">👁️</button></div></label>
-    <label class="chk"><input type="checkbox" id="remU"> Remember my username</label>
-    <label class="chk"><input type="checkbox" id="keepS"> Keep me signed in on this device (6 hours)</label>
+    <label class="chk"><input type="checkbox" id="remU"> Remember me</label>
     <div class="err" id="lerr"></div>
     <button class="btn" id="lbtn" style="width:100%;margin-top:4px" onclick="doLogin()">Login</button>
   </div>
@@ -190,7 +189,7 @@ const sm = (a, k) => r2(a.reduce((t, x) => t + (Number(x[k]) || 0), 0));
 const pname = id => (DB.Partners.find(p => p.ID === id) || {}).Name || '?';
 
 // ===== CONFIG: paste your deployed Google Apps Script Web App URL here =====
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyuaZMpru2eABGWa37uF5DePPe5xVNJC_UiEsV_6PYob2QPTOMXZ78XdnZIZIck4IMZzA/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby1bned_b9fRX4HsFcyu6WgyGD8RbU9jvCL9GRAYqWAziJuPRF51FnjleeM_DXI-3V5pQ/exec';
 
 const inGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
 
@@ -243,7 +242,6 @@ async function run(fn) { try { await fn(); } catch (e) { toast(e.message, true);
 (function initLogin() {
   const u = LS.g('fpb_user');
   if (u) { $('#lu').value = u; $('#remU').checked = true; setTimeout(() => $('#lp').focus(), 50); }
-  $('#keepS').checked = LS.g('fpb_keep') === '1';
 })();
 function togglePw() { const i = $('#lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('#pwb').textContent = show ? '🙈' : '👁️'; }
 function doLogin() {
@@ -255,11 +253,9 @@ function doLogin() {
     busy(false); $('#lbtn').disabled = false; $('#lbtn').textContent = 'Login';
     if (!r.ok) { $('#lerr').textContent = r.error; return; }
     TOKEN = r.token;
-    if ($('#remU').checked) LS.s('fpb_user', u); else LS.d('fpb_user');
-    const keep = $('#keepS').checked;
-    LS.s('fpb_keep', keep ? '1' : '0');
-    LS.d('fpb_t'); SS.d('fpb_t');
-    if (keep) LS.s('fpb_t', TOKEN); else SS.s('fpb_t', TOKEN);
+    const remember = $('#remU').checked;
+    if (remember) { LS.s('fpb_user', u); LS.s('fpb_t', TOKEN); SS.d('fpb_t'); }
+    else { LS.d('fpb_user'); LS.d('fpb_t'); SS.s('fpb_t', TOKEN); }
     $('#lp').value = '';
     start(r);
   };
@@ -306,11 +302,12 @@ const PAGES = [
   { id: 'products', ic: '🏷️', t: 'Products & Stock', s: 'Stock', min: 1 },
   { id: 'purchases', ic: '🛒', t: 'Buy / Purchase', s: 'Buy', min: 1 },
   { id: 'expenses', ic: '🧾', t: 'Expenses', s: 'Expense', min: 1 },
-  { id: 'partners', ic: '🤝', t: 'Partners & Investment', s: 'Partners', min: 2 },
+  { id: 'report', ic: '📈', t: 'Reports', s: 'Report', min: 1 },
+  { id: 'partners', ic: '🤝', t: 'Partners & Investment', s: 'Partners', min: 1 },
   { id: 'users', ic: '👥', t: 'Users', s: 'Users', min: 3 },
   { id: 'settings', ic: '⚙️', t: 'Settings', s: 'Settings', min: 3 }
 ];
-const BOTTOM = ['dash', 'sales', 'orders', 'products'];
+const BOTTOM = ['dash', 'report', 'sales', 'orders', 'products'];
 function toggleSide(force) {
   const open = force === undefined ? !$('#side').classList.contains('open') : force;
   $('#side').classList.toggle('open', open); $('#ov').classList.toggle('show', open);
@@ -405,6 +402,12 @@ function listPage(title, addBtn, rows, cols, newestFirst) {
   };
   $('#q').oninput = draw; draw();
 }
+const POLY_CATS = ['Poly Bag','Shopping Bag','Garbage Bag','Roll Sheet','LDPE','HDPE','PP','Packaging Material','Raw Material','Plastic Item','Other'];
+const catOpts = (cur) => {
+  const list = POLY_CATS.slice();
+  if (cur && !list.includes(cur)) list.unshift(cur);
+  return list.map(c => ({ v: c, l: c }));
+};
 const prodOpts = (ps, st) => ps.map(p => ({ v: p.ID, l: p.Name + (st ? ` (stock: ${qf(p.Stock)} ${p.Unit || ''})` : '') }));
 const mutate = (action, payload, msg, after) => api(action, payload).then(() => { toast(msg); (after || redraw)(); });
 
@@ -445,26 +448,21 @@ function monthRange() { const d = new Date(), y = d.getFullYear(), m = pad(d.get
 PG.dash = () => {
   const mr = monthRange(), from = window._df || mr[0], to = window._dt || mr[1];
   const s = summary(from, to), mo = monthly(), pr = partnerRows(from, to), cap = capital();
-  const mgr = isMgr();
   const k = (l, v, c) => `<div class="card ${c || ''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
   const roi = cap > 0 ? r2(summary('', '').net / cap * 100) : 0;
   const mx = Math.max(1, ...mo.map(x => Math.max(x.revenue, x.expenses, Math.abs(x.net))));
   const hgt = v => Math.max(2, Math.round(Math.abs(v) / mx * 140));
   const g = {}; s.S.forEach(x => { const a = g[x.ProductName] = g[x.ProductName] || { name: x.ProductName, qty: 0, revenue: 0, profit: 0 }; a.qty += +x.Qty; a.revenue += +x.Total; a.profit += +x.Profit; });
-  const top = Object.values(g).sort((a, b) => (mgr ? b.profit - a.profit : b.revenue - a.revenue)).slice(0, 5);
+  const top = Object.values(g).sort((a, b) => b.profit - a.profit).slice(0, 5);
   const low = DB.Products.filter(x => +x.Stock <= +x.MinStock);
 
-  const cards = mgr ? `
+  const cards = `
     ${k('Total Sales', s.revenue, 'b')}${k('Cost of goods sold', s.cogs)}${k('Gross Profit', s.gross, s.gross >= 0 ? 'g' : 'r')}
     ${k('Expenses', s.exp, 'a')}${k('NET PROFIT', s.net, s.net >= 0 ? 'g' : 'r')}${k('Total Purchases', s.purchases)}
     ${k('Customer Due', s.receivable, 'a')}${k('Supplier Due', s.payable, 'a')}
     ${k('Operating cash flow', s.cashFlow, s.cashFlow >= 0 ? 'g' : 'r')}${k('Stock Value (cost)', s.stockValue, 'b')}
     ${k('💼 Total Investment', cap, 'b')}${k('💵 Cash in hand (est.)', cashInHand(), cashInHand() >= 0 ? 'g' : 'r')}
     <div class="card ${roi >= 0 ? 'g' : 'r'}"><div class="l">ROI (profit ÷ capital)</div><div class="v">${roi}%</div></div>
-  ` : `
-    ${k('Total Sales', s.revenue, 'b')}${k('Total Purchases', s.purchases)}${k('Expenses', s.exp, 'a')}
-    ${k('Customer Due', s.receivable, 'a')}${k('Supplier Due', s.payable, 'a')}
-    ${k('Products', DB.Products.length, 'b')}${k('Orders', DB.Orders.length)}
   `;
 
   view(`
@@ -478,26 +476,99 @@ PG.dash = () => {
     <div class="panel"><h3>Last 6 months</h3><div class="chart">${mo.map(x => `<div class="mcol"><div class="bars">
       <i style="height:${hgt(x.revenue)}px;background:#2563eb" title="Sales ${x.revenue}"></i>
       <i style="height:${hgt(x.expenses)}px;background:#d97706" title="Expenses ${x.expenses}"></i>
-      ${mgr ? `<i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="Net ${x.net}"></i>` : ''}</div>${x.month.slice(2)}</div>`).join('')}</div>
-      <div class="leg"><b style="background:#2563eb"></b>Sales<b style="background:#d97706"></b>Expenses${mgr ? '<b style="background:#16a34a"></b>Net' : ''}</div></div>
-    ${mgr ? `<div class="panel"><h3>🤝 Partners (selected period)</h3>${tableHtml([
+      <i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="Net ${x.net}"></i></div>${x.month.slice(2)}</div>`).join('')}</div>
+      <div class="leg"><b style="background:#2563eb"></b>Sales<b style="background:#d97706"></b>Expenses<b style="background:#16a34a"></b>Net</div></div>
+    <div class="panel"><h3>🤝 Partners (selected period)</h3>${tableHtml([
       { h: 'Partner', f: x => esc(x.Name) }, { h: 'Invested', c: 'num', f: x => money(x.inv) }, { h: 'Profit %', c: 'num', f: x => x.Share + '%' },
-      { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` }], pr, true)}</div>` : `<div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
-      { h: 'Product', f: x => esc(x.Name) }, { h: 'Stock', c: 'num', f: x => `<span class="badge low">${qf(x.Stock)} ${esc(x.Unit)}</span>` },
-      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>`}
+      { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` }], pr, true)}</div>
   </div>
   <div class="two">
-    <div class="panel"><h3>🏆 Top products ${mgr ? 'by profit' : 'by sales'}</h3>${tableHtml(mgr ? [
+    <div class="panel"><h3>🏆 Top products by profit</h3>${tableHtml([
       { h: 'Product', f: x => esc(x.name) }, { h: 'Qty', c: 'num', f: x => qf(x.qty) },
       { h: 'Revenue', c: 'num', f: x => money(x.revenue) }, { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.profit)}">${money(x.profit)}</span>` }
-    ] : [
-      { h: 'Product', f: x => esc(x.name) }, { h: 'Qty', c: 'num', f: x => qf(x.qty) },
-      { h: 'Revenue', c: 'num', f: x => money(x.revenue) }
     ], top, true)}</div>
-    ${mgr ? `<div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
+    <div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
       { h: 'Product', f: x => esc(x.Name) }, { h: 'Stock', c: 'num', f: x => `<span class="badge low">${qf(x.Stock)} ${esc(x.Unit)}</span>` },
-      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>` : ''}
+      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>
   </div>`);
+};
+
+/* ============================ REPORTS ============================ */
+function buildReport(from, to) {
+  const s = summary(from, to);
+  const metrics = [
+    ['Total Sales', s.revenue],
+    ['Cost of goods sold', s.cogs],
+    ['Gross Profit', s.gross],
+    ['Net Profit', s.net],
+    ['Total Purchases', s.purchases],
+    ['Expenses', s.exp],
+    ['Customer Due', s.receivable],
+    ['Supplier Due', s.payable],
+    ['Operating cash flow', s.cashFlow],
+    ['Stock Value (cost)', s.stockValue],
+  ];
+  const topMap = {};
+  s.S.forEach(x => {
+    const a = topMap[x.ProductName] = topMap[x.ProductName] || { name: x.ProductName, qty: 0, revenue: 0, profit: 0 };
+    a.qty += +x.Qty || 0; a.revenue += +x.Total || 0; a.profit += +x.Profit || 0;
+  });
+  const top = Object.values(topMap).sort((a,b)=>b.profit-a.profit).slice(0,10);
+  return { from, to, s, metrics, top };
+}
+
+function downloadCSV(name, rows) {
+  const escCSV = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const csv = rows.map(r => r.map(escCSV).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function generateReportCSV() {
+  const r = buildReport(window._rf || monthRange()[0], window._rt || monthRange()[1]);
+  const rows = [['Report', `${r.from} to ${r.to}`], [], ['Metric','Amount'], ...r.metrics.map(m => [m[0], m[1]]), [], ['Top Products'], ['Product','Qty','Revenue','Profit']];
+  r.top.forEach(x => rows.push([x.name, x.qty, x.revenue, x.profit]));
+  downloadCSV(`fpb-report-${r.from}-to-${r.to}.csv`, rows);
+  toast('Report CSV generated');
+}
+
+function printReport() {
+  window.print();
+}
+
+PG.report = () => {
+  const mr = monthRange(), from = window._rf || mr[0], to = window._rt || mr[1];
+  const r = buildReport(from, to);
+  const k = (l,v,c)=>`<div class="card ${c||''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
+  view(`
+    <div class="bar"><h2>Reports</h2>
+      <input type="date" id="rf" value="${from}" style="max-width:150px"><input type="date" id="rt" value="${to}" style="max-width:150px">
+      <button class="btn" onclick="window._rf=$('#rf').value;window._rt=$('#rt').value;PG.report()">Apply</button>
+      <button class="btn ghost" onclick="window._rf='';window._rt='';PG.report()">This month</button>
+      <button class="btn ghost" onclick="window._rf='2000-01-01';window._rt='2100-12-31';PG.report()">All time</button>
+      <button class="btn blu" onclick="generateReportCSV()">Generate CSV</button>
+      <button class="btn ghost" onclick="printReport()">Print</button>
+    </div>
+    <div class="cards">
+      ${k('Total Sales', r.s.revenue, 'b')}
+      ${k('Gross Profit', r.s.gross, r.s.gross>=0?'g':'r')}
+      ${k('Net Profit', r.s.net, r.s.net>=0?'g':'r')}
+      ${k('Total Purchases', r.s.purchases)}
+      ${k('Expenses', r.s.exp, 'a')}
+      ${k('Customer Due', r.s.receivable, 'a')}
+      ${k('Supplier Due', r.s.payable, 'a')}
+    </div>
+    <div class="panel"><h3>Summary (${esc(from)} to ${esc(to)})</h3>${tableHtml([
+      {h:'Metric', f:x=>esc(x[0])},
+      {h:'Amount', c:'num', f:x=>money(x[1])}
+    ], r.metrics, true)}</div>
+    <div class="panel"><h3>Top products by profit</h3>${tableHtml([
+      {h:'Product', f:x=>esc(x.name)},{h:'Qty', c:'num', f:x=>qf(x.qty)},{h:'Revenue', c:'num', f:x=>money(x.revenue)},{h:'Profit', c:'num', f:x=>`<span class="${cls(x.profit)}">${money(x.profit)}</span>`}
+    ], r.top, true)}</div>
+  `);
 };
 
 /* ============================ PRODUCTS ============================ */
@@ -515,7 +586,8 @@ H.editProduct = id => {
   const p = id ? DB.Products.find(x => x.ID === id) : {};
   openForm(id ? 'Edit Product' : 'New Product', [
     { k: 'SKU', label: 'SKU / Code', val: p.SKU }, { k: 'Name', label: 'Product name *', val: p.Name },
-    { k: 'Category', label: 'Category', val: p.Category }, { k: 'Unit', label: 'Unit (pcs, kg, bag…)', val: p.Unit || 'pcs' },
+    { k: 'Category', label: 'Category', type: 'select', opts: catOpts(p.Category || 'Poly Bag'), val: p.Category || 'Poly Bag' },
+    { k: 'Unit', label: 'Unit', type: 'select', opts: ['pcs','kg','gm','roll','packet','carton','bundle','liter','meter'].map(u=>({v:u,l:u})), val: p.Unit || 'kg' },
     { k: 'CostPrice', label: 'Cost price', type: 'number', val: p.CostPrice || 0 }, { k: 'SellPrice', label: 'Sell price', type: 'number', val: p.SellPrice || 0 },
     { k: 'Stock', label: id ? 'Stock (adjust)' : 'Opening stock', type: 'number', val: p.Stock || 0 }, { k: 'MinStock', label: 'Low-stock alert at', type: 'number', val: p.MinStock || 0 }
   ], d => { d.ID = id; return mutate('saveProduct', d, 'Product saved'); });
@@ -548,8 +620,8 @@ PG.sales = () => {
     { h: 'Total', c: 'num', f: r => '<b>' + money(r.Total) + '</b>' }, { h: 'Paid', c: 'num', f: r => money(r.Paid) },
     { h: 'Due', c: 'num', f: r => r.Due > 0 ? `<span class="neg">${money(r.Due)}</span>` : '—' }
   ];
-  if (isMgr()) cols.push({ h: 'Profit', c: 'num', f: r => `<span class="${cls(r.Profit)}">${money(r.Profit)}</span>` });
-  cols.push({ h: '', f: r => (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Sales','${r.ID}',${r.Due})">Collect</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deleteSale','${r.ID}','sale')">Del</button>` : '') });
+  cols.push({ h: 'Profit', c: 'num', f: r => `<span class="${cls(r.Profit)}">${money(r.Profit)}</span>` });
+  cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.bill('${r.ID}')">Bill</button>` + (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Sales','${r.ID}',${r.Due})">Collect</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deleteSale','${r.ID}','sale')">Del</button>` : '') });
   listPage('Sell', '<button class="btn" onclick="H.newSale()">+ New Sale</button>', DB.Sales, cols, true);
 };
 H.newSale = () => {
@@ -608,7 +680,7 @@ PG.expenses = () => listPage('Expenses <small style="color:#64748b">(total ' + m
   { h: '', f: r => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteExpense','${r.ID}','expense')">Del</button>` : '' }
 ], true);
 H.newExpense = () => {
-  const cats = ['Rent', 'Salary', 'Transport', 'Electricity / Utility', 'Marketing', 'Packaging', 'Repair', 'Tax / License', 'Other'];
+  const cats = ['Raw Material (Poly/Resin)', 'Factory Rent', 'Machine Maintenance', 'Electricity / Utility', 'Labor / Salary', 'Transport / Delivery', 'Packaging', 'Marketing', 'Tax / License', 'Other'];
   openForm('Add Expense', [
     { k: 'Date', label: 'Date', type: 'date', val: todayS() }, { k: 'Category', label: 'Category', type: 'select', opts: cats.map(c => ({ v: c, l: c })) },
     { k: 'Amount', label: 'Amount', type: 'number' }, { k: 'Description', label: 'Description' }
@@ -678,18 +750,117 @@ H.editUser = id => {
 };
 
 /* ============================ SETTINGS ============================ */
-PG.settings = () => view(`<div class="bar"><h2>Settings</h2></div><div class="panel" style="max-width:480px">
-  <label class="fld"><span>Business name</span><input id="sb" value="${esc(SET.BusinessName)}"></label><br>
-  <label class="fld"><span>Currency symbol</span><input id="sc" value="${esc(SET.Currency)}"></label><br>
-  <button class="btn" onclick="H.saveSet()">Save settings</button></div>
+PG.settings = () => view(`<div class="bar"><h2>Settings</h2></div>
+  <div class="panel" style="max-width:520px">
+    <label class="fld"><span>Business name</span><input id="sb" value="${esc(SET.BusinessName)}"></label><br>
+    <label class="fld"><span>Currency symbol</span><input id="sc" value="${esc(SET.Currency)}"></label><br>
+    <button class="btn" onclick="H.saveSet()">Save settings</button>
+  </div>
+
+  <div class="panel" style="max-width:520px">
+    <h3>Backup</h3>
+    <p class="small">Download all business data (products, sales, purchases, orders, expenses, partners, investments, withdrawals, users) as a JSON backup file.</p>
+    <button class="btn blu" onclick="H.backupData()">Download Backup (JSON)</button>
+  </div>
+
+  <div class="panel" style="max-width:520px">
+    <h3 style="color:#b91c1c">Reset Data</h3>
+    <p class="small">This will permanently clear transaction/data sheets from Google Sheets. Use backup first.</p>
+    <label class="chk"><input type="checkbox" id="keepPartners" checked> Keep partners & shares</label>
+    <label class="chk"><input type="checkbox" id="keepUsers" checked> Keep users (uncheck to reset to default admin only)</label>
+    <label class="fld"><span>Type RESET to confirm</span><input id="resetWord" placeholder="RESET"></label><br>
+    <button class="btn red" onclick="H.resetData()">Reset Data</button>
+  </div>
+
   <div class="panel"><h3>How it is calculated</h3><p>Gross profit = Sale total − (quantity × average cost). Net profit = Gross profit − Expenses.
   Net profit is shared by profit % (default 40 / 30 / 30). Capital = investments − capital returns. Cash in hand = capital + money received from sales − money paid for purchases − expenses − profit withdrawals.</p></div>`);
+
 H.saveSet = () => run(async () => {
   SET = await api('saveSettings', { BusinessName: $('#sb').value, Currency: $('#sc').value });
   toast('Saved'); start({ user: USER, settings: SET, data: DB }); go('settings');
 });
 
+H.backupData = () => run(async () => {
+  const data = await api('backupData', {});
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const d = new Date(), name = `fpb-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Backup downloaded');
+});
+
+H.resetData = () => run(async () => {
+  const confirmWord = ($('#resetWord').value || '').trim();
+  if (confirmWord !== 'RESET') { toast('Type RESET to confirm', true); return; }
+  if (!confirm('This will clear data from Google Sheets. Continue?')) return;
+  await api('resetData', { confirm: confirmWord, keepPartners: $('#keepPartners').checked, keepUsers: $('#keepUsers').checked });
+  toast('Data reset complete');
+  // refresh full state
+  const r = await api('bootstrap', {});
+  if (r && r.user) { start({ user: r.user, settings: r.settings, data: r.data || DB }); go('settings'); }
+  else { go('settings'); }
+});
+
 /* ============================ COMMON ACTIONS ============================ */
+H.bill = id => {
+  const s = DB.Sales.find(x => String(x.ID) === String(id));
+  if (!s) return toast('Sale not found', true);
+  const biz = esc(SET.BusinessName || 'FPB Pro');
+  const rows = `
+    <tr>
+      <td>${esc(s.ProductName || '')}</td>
+      <td style="text-align:center">${qf(s.Qty)}</td>
+      <td style="text-align:right">${money(s.UnitPrice)}</td>
+      <td style="text-align:right">${money(s.Discount || 0)}</td>
+      <td style="text-align:right">${money(s.Total)}</td>
+    </tr>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bill ${esc(s.ID)}</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:24px;color:#111}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+    h1{margin:0;font-size:24px}.mut{color:#555;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th,td{border:1px solid #ddd;padding:8px;font-size:14px;vertical-align:top}
+    th{background:#f5f5f5;text-align:left}
+    .totals{margin-top:16px;max-width:320px;margin-left:auto}
+    .totals div{display:flex;justify-content:space-between;padding:4px 0;gap:16px}
+    .grand{font-weight:700;font-size:18px;border-top:1px solid #ddd;margin-top:6px;padding-top:8px}
+    .foot{margin-top:28px;font-size:12px;color:#555}
+    .actions{margin-top:18px;display:flex;gap:8px}
+    .btn{padding:8px 14px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer}
+    @media print{.actions{display:none} body{margin:0}}
+  </style></head><body>
+    <div class="head">
+      <div><h1>${biz}</h1><div class="mut">Sales Invoice / Bill</div></div>
+      <div style="text-align:right">
+        <div><b>Bill No:</b> ${esc(s.ID)}</div>
+        <div><b>Date:</b> ${esc(s.Date || '')}</div>
+        <div><b>Sold by:</b> ${esc(s.By || '')}</div>
+      </div>
+    </div>
+    <div><b>Customer:</b> ${esc(s.Customer || 'Walk-in')}</div>
+    ${s.Note ? `<div><b>Note:</b> ${esc(s.Note)}</div>` : ''}
+    <table>
+      <thead><tr><th>Product</th><th style="text-align:center">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Discount</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="totals">
+      <div><span>Subtotal</span><span>${money((+s.Qty||0) * (+s.UnitPrice||0))}</span></div>
+      <div><span>Discount</span><span>${money(s.Discount || 0)}</span></div>
+      <div class="grand"><span>Grand Total</span><span>${money(s.Total)}</span></div>
+      <div><span>Paid</span><span>${money(s.Paid)}</span></div>
+      <div><span>Due</span><span>${money(s.Due)}</span></div>
+    </div>
+    <div class="foot">Thank you for your business.<br>Generated from FPB Pro • ${new Date().toLocaleString()}</div>
+    <div class="actions"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn" onclick="window.close()">Close</button></div>
+    <script>window.onload=function(){ setTimeout(function(){ window.print(); }, 250); };</` + `script>
+  </body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) { toast('Popup blocked. Allow popups to generate bill.', true); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+};
+
 H.chpw = () => openForm('Change password', [
   { k: 'oldPassword', label: 'Old password', type: 'password', full: true }, { k: 'newPassword', label: 'New password (min 6)', type: 'password', full: true }
 ], d => api('changePassword', d).then(() => toast('Password changed')));
