@@ -300,12 +300,12 @@ function doLogout(silent) {
 
 /* ============================ NAV ============================ */
 const PAGES = [
-  { id: 'dash', ic: '📊', t: 'Dashboard', s: 'Home', min: 2 },
+  { id: 'dash', ic: '📊', t: 'Dashboard', s: 'Home', min: 1 },
   { id: 'sales', ic: '💰', t: 'Sell', s: 'Sell', min: 1 },
   { id: 'orders', ic: '📦', t: 'Orders', s: 'Orders', min: 1 },
   { id: 'products', ic: '🏷️', t: 'Products & Stock', s: 'Stock', min: 1 },
-  { id: 'purchases', ic: '🛒', t: 'Buy / Purchase', s: 'Buy', min: 2 },
-  { id: 'expenses', ic: '🧾', t: 'Expenses', s: 'Expense', min: 2 },
+  { id: 'purchases', ic: '🛒', t: 'Buy / Purchase', s: 'Buy', min: 1 },
+  { id: 'expenses', ic: '🧾', t: 'Expenses', s: 'Expense', min: 1 },
   { id: 'partners', ic: '🤝', t: 'Partners & Investment', s: 'Partners', min: 2 },
   { id: 'users', ic: '👥', t: 'Users', s: 'Users', min: 3 },
   { id: 'settings', ic: '⚙️', t: 'Settings', s: 'Settings', min: 3 }
@@ -331,7 +331,7 @@ function start(r) {
     <button class="btn ghost sm" onclick="H.chpw()">Password</button>
     <button class="btn red sm" onclick="doLogout()">Logout</button></span>
     <button class="btn ghost sm" onclick="H.refresh()" title="Refresh">🔄</button></div>`;
-  go(cur_ && PG[cur_] && $('#nav_' + cur_) ? cur_ : (isMgr() ? 'dash' : 'sales'));
+  go(cur_ && PG[cur_] && $('#nav_' + cur_) ? cur_ : 'dash');
 }
 function go(id) {
   cur_ = id;
@@ -445,44 +445,58 @@ function monthRange() { const d = new Date(), y = d.getFullYear(), m = pad(d.get
 PG.dash = () => {
   const mr = monthRange(), from = window._df || mr[0], to = window._dt || mr[1];
   const s = summary(from, to), mo = monthly(), pr = partnerRows(from, to), cap = capital();
+  const mgr = isMgr();
   const k = (l, v, c) => `<div class="card ${c || ''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
   const roi = cap > 0 ? r2(summary('', '').net / cap * 100) : 0;
   const mx = Math.max(1, ...mo.map(x => Math.max(x.revenue, x.expenses, Math.abs(x.net))));
   const hgt = v => Math.max(2, Math.round(Math.abs(v) / mx * 140));
   const g = {}; s.S.forEach(x => { const a = g[x.ProductName] = g[x.ProductName] || { name: x.ProductName, qty: 0, revenue: 0, profit: 0 }; a.qty += +x.Qty; a.revenue += +x.Total; a.profit += +x.Profit; });
-  const top = Object.values(g).sort((a, b) => b.profit - a.profit).slice(0, 5);
+  const top = Object.values(g).sort((a, b) => (mgr ? b.profit - a.profit : b.revenue - a.revenue)).slice(0, 5);
   const low = DB.Products.filter(x => +x.Stock <= +x.MinStock);
-  view(`
-  <div class="bar"><h2>Dashboard</h2>
-    <input type="date" id="df" value="${from}" style="max-width:150px"><input type="date" id="dt" value="${to}" style="max-width:150px">
-    <button class="btn" onclick="window._df=$('#df').value;window._dt=$('#dt').value;PG.dash()">Apply</button>
-    <button class="btn ghost" onclick="window._df='';window._dt='';PG.dash()">This month</button>
-    <button class="btn ghost" onclick="window._df='2000-01-01';window._dt='2100-12-31';PG.dash()">All time</button></div>
-  <div class="cards">
+
+  const cards = mgr ? `
     ${k('Total Sales', s.revenue, 'b')}${k('Cost of goods sold', s.cogs)}${k('Gross Profit', s.gross, s.gross >= 0 ? 'g' : 'r')}
     ${k('Expenses', s.exp, 'a')}${k('NET PROFIT', s.net, s.net >= 0 ? 'g' : 'r')}${k('Total Purchases', s.purchases)}
     ${k('Customer Due', s.receivable, 'a')}${k('Supplier Due', s.payable, 'a')}
     ${k('Operating cash flow', s.cashFlow, s.cashFlow >= 0 ? 'g' : 'r')}${k('Stock Value (cost)', s.stockValue, 'b')}
     ${k('💼 Total Investment', cap, 'b')}${k('💵 Cash in hand (est.)', cashInHand(), cashInHand() >= 0 ? 'g' : 'r')}
     <div class="card ${roi >= 0 ? 'g' : 'r'}"><div class="l">ROI (profit ÷ capital)</div><div class="v">${roi}%</div></div>
-  </div>
+  ` : `
+    ${k('Total Sales', s.revenue, 'b')}${k('Total Purchases', s.purchases)}${k('Expenses', s.exp, 'a')}
+    ${k('Customer Due', s.receivable, 'a')}${k('Supplier Due', s.payable, 'a')}
+    ${k('Products', DB.Products.length, 'b')}${k('Orders', DB.Orders.length)}
+  `;
+
+  view(`
+  <div class="bar"><h2>Dashboard</h2>
+    <input type="date" id="df" value="${from}" style="max-width:150px"><input type="date" id="dt" value="${to}" style="max-width:150px">
+    <button class="btn" onclick="window._df=$('#df').value;window._dt=$('#dt').value;PG.dash()">Apply</button>
+    <button class="btn ghost" onclick="window._df='';window._dt='';PG.dash()">This month</button>
+    <button class="btn ghost" onclick="window._df='2000-01-01';window._dt='2100-12-31';PG.dash()">All time</button></div>
+  <div class="cards">${cards}</div>
   <div class="two">
     <div class="panel"><h3>Last 6 months</h3><div class="chart">${mo.map(x => `<div class="mcol"><div class="bars">
       <i style="height:${hgt(x.revenue)}px;background:#2563eb" title="Sales ${x.revenue}"></i>
       <i style="height:${hgt(x.expenses)}px;background:#d97706" title="Expenses ${x.expenses}"></i>
-      <i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="Net ${x.net}"></i></div>${x.month.slice(2)}</div>`).join('')}</div>
-      <div class="leg"><b style="background:#2563eb"></b>Sales<b style="background:#d97706"></b>Expenses<b style="background:#16a34a"></b>Net</div></div>
-    <div class="panel"><h3>🤝 Partners (selected period)</h3>${tableHtml([
+      ${mgr ? `<i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="Net ${x.net}"></i>` : ''}</div>${x.month.slice(2)}</div>`).join('')}</div>
+      <div class="leg"><b style="background:#2563eb"></b>Sales<b style="background:#d97706"></b>Expenses${mgr ? '<b style="background:#16a34a"></b>Net' : ''}</div></div>
+    ${mgr ? `<div class="panel"><h3>🤝 Partners (selected period)</h3>${tableHtml([
       { h: 'Partner', f: x => esc(x.Name) }, { h: 'Invested', c: 'num', f: x => money(x.inv) }, { h: 'Profit %', c: 'num', f: x => x.Share + '%' },
-      { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` }], pr, true)}</div>
+      { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` }], pr, true)}</div>` : `<div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
+      { h: 'Product', f: x => esc(x.Name) }, { h: 'Stock', c: 'num', f: x => `<span class="badge low">${qf(x.Stock)} ${esc(x.Unit)}</span>` },
+      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>`}
   </div>
   <div class="two">
-    <div class="panel"><h3>🏆 Top products by profit</h3>${tableHtml([
+    <div class="panel"><h3>🏆 Top products ${mgr ? 'by profit' : 'by sales'}</h3>${tableHtml(mgr ? [
       { h: 'Product', f: x => esc(x.name) }, { h: 'Qty', c: 'num', f: x => qf(x.qty) },
-      { h: 'Revenue', c: 'num', f: x => money(x.revenue) }, { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.profit)}">${money(x.profit)}</span>` }], top, true)}</div>
-    <div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
+      { h: 'Revenue', c: 'num', f: x => money(x.revenue) }, { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.profit)}">${money(x.profit)}</span>` }
+    ] : [
+      { h: 'Product', f: x => esc(x.name) }, { h: 'Qty', c: 'num', f: x => qf(x.qty) },
+      { h: 'Revenue', c: 'num', f: x => money(x.revenue) }
+    ], top, true)}</div>
+    ${mgr ? `<div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
       { h: 'Product', f: x => esc(x.Name) }, { h: 'Stock', c: 'num', f: x => `<span class="badge low">${qf(x.Stock)} ${esc(x.Unit)}</span>` },
-      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>
+      { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>` : ''}
   </div>`);
 };
 
