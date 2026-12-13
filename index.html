@@ -404,7 +404,7 @@ const sm = (a, k) => r2(a.reduce((t, x) => t + (Number(x[k]) || 0), 0));
 const pname = id => (DB.Partners.find(p => p.ID === id) || {}).Name || '?';
 
 // ===== CONFIG: paste your deployed Google Apps Script Web App URL here =====
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwh2nmMZsr1qDS6PwVRj7rWMjAuJU2smJica0znnKd3G1a0F8EsNFQG5JPHK-bD6UyA/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw2WPDXYhYMjyTaCSbaXm4V1flfTNFYqdB8lbVhhEKbZz-NAmxK_3yCqv5CLH5_7M5UUA/exec';
 
 const inGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
 
