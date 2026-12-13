@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
-<title>FPB Pro</title>
+<title>CPB Pro</title>
 <style>
 :root{--pri:#0f766e;--pri2:#115e59;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0;--red:#dc2626;--grn:#16a34a;--amb:#d97706;--blu:#2563eb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17,6 +17,7 @@ button,input,select,textarea{font:inherit}
 .btn:hover{background:var(--pri2)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:wait}
 .btn.ghost{background:#fff;color:var(--tx);border:1px solid var(--bd)}.btn.ghost:hover{background:#f8fafc}
 .btn.red{background:var(--red)}.btn.blu{background:var(--blu)}.btn.amb{background:var(--amb)}
+.lang{color:var(--pri);font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer;user-select:none;white-space:nowrap;background:none;border:0;padding:2px}
 .btn.sm{padding:4px 9px;font-size:12px;border-radius:7px;margin:1px}
 input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx)}
 input[type=checkbox]{width:auto;accent-color:var(--pri)}
@@ -135,6 +136,12 @@ tr:hover td{background:#f8fafc}
   #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   .chart{height:170px;gap:6px}.bars i{width:9px}
 }
+/* ---------- PRINT (does not touch the screen design) ---------- */
+@media print{
+  aside,#top,#bnav,#ov,#toast,#busy,#modal,.fab,.btn,.bar input{display:none!important}
+  #app{display:block}body{background:#fff}#view{padding:0}.tw{overflow:visible;border:0}
+  .tw:not(.keep){display:block!important}.cl{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -143,13 +150,14 @@ tr:hover td{background:#f8fafc}
 
 <div id="login">
   <div class="lbox">
-    <h1>FPB Pro</h1>
-    <p>Friends Poly Business – sign in</p>
-    <label class="t">Username<input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')$('#lp').focus()"></label>
-    <label class="t">Password
+    <div style="text-align:right;margin-bottom:-6px"><a id="lng" class="lang" onclick="toggleLang()">বাংলা</a></div>
+    <h1>CPB Pro</h1>
+    <p id="lsub">Chapai Poly Business – sign in</p>
+    <label class="t"><span id="lLu">Username</span><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')$('#lp').focus()"></label>
+    <label class="t"><span id="lLp">Password</span>
       <div class="pw"><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
       <button type="button" onclick="togglePw()" aria-label="Show password" id="pwb">👁️</button></div></label>
-    <label class="chk"><input type="checkbox" id="remU"> Remember me</label>
+    <label class="chk"><input type="checkbox" id="remU"><span id="lRem">Remember me</span></label>
     <div class="err" id="lerr"></div>
     <button class="btn" id="lbtn" style="width:100%;margin-top:4px" onclick="doLogin()">Login</button>
   </div>
@@ -171,8 +179,215 @@ tr:hover td{background:#f8fafc}
 const LS = { g: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, d: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 const SS = { g: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, s: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, d: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
 
+/* ============================ LANGUAGE (i18n) ============================ */
+/* English text is the key; Bangla is the translation. Missing keys fall back to English. */
+let LANG = LS.g('cpb_lang') === 'bn' ? 'bn' : 'en';
+const I18N = {
+  bn: {
+    /* login / general */
+    'Login': 'লগইন', 'Logout': 'লগআউট', 'Username': 'ইউজারনেম', 'Password': 'পাসওয়ার্ড',
+    'Remember me': 'আমাকে মনে রাখুন', 'Enter username and password': 'ইউজারনেম ও পাসওয়ার্ড দিন',
+    'Loading data…': 'ডেটা লোড হচ্ছে…', 'Chapai Poly Business – sign in': 'চাঁপাই পলি বিজনেস – সাইন ইন',
+    'Session expired. Please login again.': 'সেশন শেষ হয়েছে। আবার লগইন করুন।', 'Show password': 'পাসওয়ার্ড দেখান',
+    'Refresh data': 'ডেটা রিফ্রেশ', 'Refresh': 'রিফ্রেশ', 'Change password': 'পাসওয়ার্ড পরিবর্তন', 'More': 'আরও',
+    'Search...': 'খুঁজুন...', '{0} records': '{0}টি রেকর্ড', 'No records': 'কোনো রেকর্ড নেই',
+    'Cancel': 'বাতিল', 'Save': 'সংরক্ষণ', 'Saving…': 'সংরক্ষণ হচ্ছে…', 'Edit': 'সম্পাদনা', 'Del': 'মুছুন',
+    'Add a product first': 'আগে একটি পণ্য যোগ করুন', 'Deleted': 'মুছে ফেলা হয়েছে', 'Saved': 'সংরক্ষণ হয়েছে',
+    'Data refreshed': 'ডেটা রিফ্রেশ হয়েছে',
+    'Apply': 'প্রয়োগ', 'This month': 'এই মাস', 'All time': 'সর্বকালীন', 'Yes': 'হ্যাঁ', 'No': 'না',
+    'total': 'মোট', 'Sale': 'বিক্রয়', 'Order': 'অর্ডার', 'Amount': 'টাকা',
+    /* pages */
+    'Dashboard': 'ড্যাশবোর্ড', 'Home': 'হোম', 'Sell': 'বিক্রয়', 'Orders': 'অর্ডার',
+    'Products & Stock': 'পণ্য ও স্টক', 'Buy / Purchase': 'ক্রয়', 'Expenses': 'খরচ', 'Reports': 'রিপোর্ট',
+    'Partners & Investment': 'পার্টনার ও বিনিয়োগ', 'Users': 'ব্যবহারকারী', 'Settings': 'সেটিংস',
+    'Stock': 'স্টক', 'Buy': 'ক্রয়', 'Expense': 'খরচ', 'Report': 'রিপোর্ট', 'Partners': 'পার্টনার',
+    'Staff': 'স্টাফ', 'Manager': 'ম্যানেজার', 'Admin': 'অ্যাডমিন',
+    /* dashboard / report cards */
+    'Total Sales': 'মোট বিক্রয়', 'Cost of goods sold': 'বিক্রীত পণ্যের খরচ', 'Gross Profit': 'মোট লাভ',
+    'NET PROFIT': 'নিট লাভ', 'Net Profit': 'নিট লাভ', 'Total Purchases': 'মোট ক্রয়',
+    'Customer Due': 'গ্রাহকের বাকি', 'Supplier Due': 'সরবরাহকারীর বাকি', 'Operating cash flow': 'পরিচালন নগদ প্রবাহ',
+    'Stock Value (cost)': 'স্টক মূল্য (খরচ)', '💼 Total Investment': '💼 মোট বিনিয়োগ',
+    '💵 Cash in hand (est.)': '💵 হাতে নগদ (আনুমানিক)', 'ROI (profit ÷ capital)': 'ROI (লাভ ÷ মূলধন)',
+    'Last 6 months': 'শেষ ৬ মাস', 'Sales': 'বিক্রয়', 'Net': 'নিট', 'Revenue': 'আয়',
+    '🤝 Partners (selected period)': '🤝 পার্টনার (নির্বাচিত সময়কাল)', 'Partner': 'পার্টনার',
+    'Invested': 'বিনিয়োগ', 'Profit %': 'লাভ %', 'Profit': 'লাভ', '🏆 Top products by profit': '🏆 লাভে সেরা পণ্য',
+    'Top products by profit': 'লাভে সেরা পণ্য', 'Product': 'পণ্য', 'Qty': 'পরিমাণ',
+    '⚠️ Low stock': '⚠️ কম স্টক', 'Min': 'সর্বনিম্ন', 'Generate CSV': 'CSV তৈরি করুন', 'Print': 'প্রিন্ট',
+    'Summary ({0} to {1})': 'সারসংক্ষেপ ({0} থেকে {1})', 'Metric': 'সূচক', 'Report CSV generated': 'রিপোর্ট CSV তৈরি হয়েছে',
+    /* products */
+    'SKU': 'কোড', 'Name': 'নাম', 'Category': 'ক্যাটাগরি', 'Unit': 'একক', 'Cost': 'ক্রয়মূল্য',
+    'Sell Price': 'বিক্রয়মূল্য', 'Stock Value': 'স্টক মূল্য', '+ Add Product': '+ নতুন পণ্য',
+    'Edit Product': 'পণ্য সম্পাদনা', 'New Product': 'নতুন পণ্য', 'SKU / Code': 'SKU / কোড',
+    'Product name *': 'পণ্যের নাম *', 'Product name': 'পণ্যের নাম', 'Cost price': 'ক্রয়মূল্য',
+    'Sell price': 'বিক্রয়মূল্য', 'Stock (adjust)': 'স্টক (সমন্বয়)', 'Opening stock': 'প্রারম্ভিক স্টক',
+    'Low-stock alert at': 'কম স্টক সতর্কতা', 'Delete this product?': 'এই পণ্যটি মুছে ফেলবেন?',
+    'Product saved': 'পণ্য সংরক্ষিত হয়েছে',
+    /* purchases */
+    '+ New Purchase': '+ নতুন ক্রয়', 'Supplier': 'সরবরাহকারী', 'Unit Cost': 'একক খরচ', 'Total': 'মোট',
+    'Paid': 'পরিশোধিত', 'Due': 'বাকি', 'Pay due': 'বাকি পরিশোধ', 'New Purchase': 'নতুন ক্রয়',
+    'Date': 'তারিখ', 'Quantity': 'পরিমাণ', 'Unit cost': 'একক খরচ', 'Paid now (blank = full)': 'এখন পরিশোধ (ফাঁকা = সম্পূর্ণ)',
+    'Note': 'নোট', 'Purchase saved, stock updated': 'ক্রয় সংরক্ষিত, স্টক হালনাগাদ হয়েছে',
+    /* sales */
+    '+ New Sale': '+ নতুন বিক্রয়', 'Customer': 'গ্রাহক', 'Price': 'মূল্য', 'Disc.': 'ছাড়', 'Bill': 'বিল',
+    'Collect': 'আদায়', 'New Sale': 'নতুন বিক্রয়', 'Unit price': 'একক মূল্য', 'Discount (amount)': 'ছাড় (টাকা)',
+    'Sale saved': 'বিক্রয় সংরক্ষিত হয়েছে', 'Discount': 'ছাড়', 'Customer name': 'গ্রাহকের নাম',
+    /* orders */
+    '+ New Order': '+ নতুন অর্ডার', 'Phone': 'ফোন', 'Status': 'স্ট্যাটাস', 'Confirm': 'নিশ্চিত করুন',
+    'Deliver': 'ডেলিভার', 'Edit Order': 'অর্ডার সম্পাদনা', 'New Order': 'নতুন অর্ডার', 'Customer *': 'গ্রাহক *',
+    'Order saved': 'অর্ডার সংরক্ষিত হয়েছে', 'Deliver order {0}': 'অর্ডার {0} ডেলিভার',
+    'Amount received now (order total {0}; blank = full)': 'এখন গৃহীত টাকা (অর্ডার মোট {0}; ফাঁকা = সম্পূর্ণ)',
+    'Delivered – sale created, stock reduced': 'ডেলিভার সম্পন্ন – বিক্রয় তৈরি হয়েছে, স্টক কমেছে',
+    'Pending': 'অপেক্ষমাণ', 'Confirmed': 'নিশ্চিত', 'Delivered': 'ডেলিভারড', 'Cancelled': 'বাতিল',
+    'Sale {0}': 'বিক্রয় {0}',
+    /* expenses */
+    '+ Add Expense': '+ নতুন খরচ', 'Description': 'বিবরণ', 'By': 'দ্বারা', 'Add Expense': 'খরচ যোগ করুন',
+    'Expense saved': 'খরচ সংরক্ষিত হয়েছে', 'Raw Material (Poly/Resin)': 'কাঁচামাল (পলি/রেজিন)',
+    'Factory Rent': 'কারখানা ভাড়া', 'Machine Maintenance': 'মেশিন রক্ষণাবেক্ষণ',
+    'Electricity / Utility': 'বিদ্যুৎ / ইউটিলিটি', 'Labor / Salary': 'শ্রমিক / বেতন',
+    'Transport / Delivery': 'পরিবহন / ডেলিভারি', 'Packaging': 'প্যাকেজিং', 'Marketing': 'মার্কেটিং',
+    'Tax / License': 'কর / লাইসেন্স', 'Other': 'অন্যান্য',
+    /* partners */
+    '✏️ Shares': '✏️ শেয়ার', '+ Investment': '+ বিনিয়োগ', '+ Withdrawal': '+ উত্তোলন',
+    'Net profit (period)': 'নিট লাভ (সময়কাল)', 'Net profit (all time)': 'নিট লাভ (সর্বকালীন)',
+    'Total invested capital': 'মোট বিনিয়োগ মূলধন', 'Cash in hand (est.)': 'হাতে নগদ (আনুমানিক)',
+    'Partner summary': 'পার্টনার সারসংক্ষেপ', 'Capital %': 'মূলধন %', 'Profit share': 'লাভের অংশ',
+    'Period profit': 'সময়কালের লাভ', 'All-time earned': 'সর্বকালীন অর্জিত', 'Withdrawn': 'উত্তোলিত',
+    'Profit balance': 'লাভের স্থিতি', '💼 Investment history': '💼 বিনিয়োগের ইতিহাস', 'Type': 'ধরন',
+    'Capital return': 'মূলধন ফেরত', 'Investment': 'বিনিয়োগ', 'Profit withdrawal history': 'লাভ উত্তোলনের ইতিহাস',
+    'Edit partner shares (must total 100%)': 'পার্টনার শেয়ার সম্পাদনা (মোট ১০০% হতে হবে)',
+    'Partner {0} name': 'পার্টনার {0}-এর নাম', 'Partner name': 'পার্টনারের নাম', 'Profit share %': 'লাভের অংশ %',
+    'Shares saved': 'শেয়ার সংরক্ষিত হয়েছে', 'Add investment / capital': 'বিনিয়োগ / মূলধন যোগ করুন',
+    'Investment (money in)': 'বিনিয়োগ (টাকা ঢুকছে)', 'Capital return (money out)': 'মূলধন ফেরত (টাকা বেরোচ্ছে)',
+    'Investment saved': 'বিনিয়োগ সংরক্ষিত হয়েছে', 'Partner profit withdrawal': 'পার্টনারের লাভ উত্তোলন',
+    'Withdrawal saved': 'উত্তোলন সংরক্ষিত হয়েছে', 'investment record': 'বিনিয়োগ রেকর্ড', 'withdrawal': 'উত্তোলন',
+    'purchase': 'ক্রয়', 'sale': 'বিক্রয়', 'order': 'অর্ডার', 'expense': 'খরচ',
+    /* users */
+    '+ Add User': '+ নতুন ব্যবহারকারী', 'Full name': 'পুরো নাম', 'Role': 'ভূমিকা', 'Active': 'সক্রিয়',
+    'Created': 'তৈরি', 'Edit User': 'ব্যবহারকারী সম্পাদনা', 'New User': 'নতুন ব্যবহারকারী',
+    'Staff (sell, orders)': 'স্টাফ (বিক্রয়, অর্ডার)', 'Manager (+buy, expenses, profit)': 'ম্যানেজার (+ক্রয়, খরচ, লাভ)',
+    'Admin (everything)': 'অ্যাডমিন (সবকিছু)', 'New password (blank = keep)': 'নতুন পাসওয়ার্ড (ফাঁকা = অপরিবর্তিত)',
+    'Password (min 6)': 'পাসওয়ার্ড (কমপক্ষে ৬)', 'User saved': 'ব্যবহারকারী সংরক্ষিত হয়েছে',
+    /* settings */
+    'Business name': 'ব্যবসার নাম', 'Currency symbol': 'মুদ্রা প্রতীক', 'Currency': 'মুদ্রা',
+    'Save settings': 'সেটিংস সংরক্ষণ', 'Backup': 'ব্যাকআপ',
+    'Download all business data (products, sales, purchases, orders, expenses, partners, investments, withdrawals, users) as a JSON backup file.': 'সব ব্যবসার ডেটা (পণ্য, বিক্রয়, ক্রয়, অর্ডার, খরচ, পার্টনার, বিনিয়োগ, উত্তোলন, ব্যবহারকারী) একটি JSON ব্যাকআপ ফাইল হিসেবে ডাউনলোড করুন।',
+    'Download Backup (JSON)': 'ব্যাকআপ ডাউনলোড (JSON)', 'Reset Data': 'ডেটা রিসেট',
+    'This will permanently clear transaction/data sheets from Google Sheets. Use backup first.': 'এটি Google Sheets থেকে লেনদেন/ডেটা স্থায়ীভাবে মুছে ফেলবে। আগে ব্যাকআপ নিন।',
+    'Keep partners & shares': 'পার্টনার ও শেয়ার রাখুন',
+    'Keep users (uncheck to reset to default admin only)': 'ব্যবহারকারী রাখুন (আনচেক করলে শুধু ডিফল্ট অ্যাডমিন থাকবে)',
+    'Type RESET to confirm': 'নিশ্চিত করতে RESET লিখুন', 'How it is calculated': 'যেভাবে হিসাব হয়',
+    'Gross profit = Sale total − (quantity × average cost). Net profit = Gross profit − Expenses. Net profit is shared by profit % (default 40 / 30 / 30). Capital = investments − capital returns. Cash in hand = capital + money received from sales − money paid for purchases − expenses − profit withdrawals.': 'মোট লাভ = বিক্রয়মূল্য − (পরিমাণ × গড় খরচ)। নিট লাভ = মোট লাভ − খরচ। নিট লাভ লাভের % অনুযায়ী ভাগ হয় (ডিফল্ট ৪০ / ৩০ / ৩০)। মূলধন = বিনিয়োগ − মূলধন ফেরত। হাতে নগদ = মূলধন + বিক্রয় থেকে প্রাপ্ত টাকা − ক্রয়ে দেওয়া টাকা − খরচ − লাভ উত্তোলন।',
+    'Backup downloaded': 'ব্যাকআপ ডাউনলোড হয়েছে', 'Add a product first': 'আগে একটি পণ্য যোগ করুন',
+    'Users were reset. Login again with the default admin account.': 'ব্যবহারকারী রিসেট হয়েছে। ডিফল্ট অ্যাডমিন অ্যাকাউন্ট দিয়ে আবার লগইন করুন।', 'Data reset complete': 'ডেটা রিসেট সম্পন্ন',
+    'This will clear data from Google Sheets. Continue?': 'এটি Google Sheets থেকে ডেটা মুছে ফেলবে। চালিয়ে যাবেন?',
+    /* bill */
+    'Sales Invoice / Bill': 'বিক্রয় ইনভয়েস / বিল', 'Bill No:': 'বিল নং:', 'Date:': 'তারিখ:',
+    'Sold by:': 'বিক্রেতা:', 'Customer:': 'গ্রাহক:', 'Note:': 'নোট:', 'Subtotal': 'উপমোট',
+    'Grand Total': 'সর্বমোট', 'Thank you for your business.': 'আমাদের সঙ্গে ব্যবসার জন্য ধন্যবাদ।',
+    'Generated from CPB Pro': 'CPB Pro থেকে তৈরি', 'Print / Save PDF': 'প্রিন্ট / PDF সংরক্ষণ', 'Close': 'বন্ধ',
+    'Walk-in': 'সাধারণ ক্রেতা',
+    'Popup blocked. Allow popups to generate bill.': 'পপআপ ব্লক হয়েছে। বিল তৈরি করতে পপআপ চালু করুন।',
+    'Sale not found': 'বিক্রয় পাওয়া যায়নি',
+    /* common actions */
+    'Old password': 'পুরনো পাসওয়ার্ড', 'New password (min 6)': 'নতুন পাসওয়ার্ড (কমপক্ষে ৬)',
+    'Password changed': 'পাসওয়ার্ড পরিবর্তিত হয়েছে', 'Amount (due {0})': 'টাকা (বাকি {0})',
+    'Collect payment – {0}': 'পেমেন্ট আদায় – {0}', 'Pay supplier – {0}': 'সরবরাহকারীকে পেমেন্ট – {0}',
+    'Payment saved': 'পেমেন্ট সংরক্ষিত হয়েছে',
+    'Delete this {0}? Stock will be adjusted where needed.': 'এই {0} মুছে ফেলবেন? প্রয়োজন অনুযায়ী স্টক সমন্বয় হবে।',
+    /* product categories */
+    'Poly Bag': 'পলি ব্যাগ', 'Shopping Bag': 'শপিং ব্যাগ', 'Garbage Bag': 'ময়লা ব্যাগ', 'Roll Sheet': 'রোল শিট',
+    'LDPE': 'এলডিপিই', 'HDPE': 'এইচডিপিই', 'PP': 'পিপি', 'Packaging Material': 'প্যাকেজিং সামগ্রী',
+    'Raw Material': 'কাঁচামাল', 'Plastic Item': 'প্লাস্টিক সামগ্রী'
+  }
+};
+function t(s) { if (LANG !== 'bn') return String(s == null ? '' : s); const d = I18N.bn; return d && d[s] != null ? d[s] : s; }
+function tf(s, ...a) { let r = t(s); a.forEach((v, i) => { r = String(r).split('{' + i + '}').join(v); }); return r; }
+function langLabel() { return LANG === 'bn' ? 'English' : 'বাংলা'; }
+
+/* Bangla versions of server error messages (matched by pattern, first match wins) */
+const ERR_BN = [
+  [/^Invalid username or password$/, 'ভুল ইউজারনেম বা পাসওয়ার্ড'],
+  [/^Too many failed attempts\. Try again in 10 minutes\.$/, 'অনেকবার ভুল হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন।'],
+  [/^SESSION_EXPIRED$/, 'সেশন শেষ হয়েছে'],
+  [/^Session expired\. Please login again\.$/, 'সেশন শেষ হয়েছে। আবার লগইন করুন।'],
+  [/^Unknown action: (.+)$/, 'অজানা অ্যাকশন: $1'],
+  [/^Permission denied for your role \((.+)\)$/, 'আপনার ভূমিকার ($1) জন্য অনুমতি নেই'],
+  [/^Record not found: (.+)$/, 'রেকর্ড পাওয়া যায়নি: $1'],
+  [/^Record not found$/, 'রেকর্ড পাওয়া যায়নি'],
+  [/^Not found$/, 'পাওয়া যায়নি'],
+  [/^Order not found$/, 'অর্ডার পাওয়া যায়নি'],
+  [/^Product has transactions and cannot be deleted\. Set its stock to 0 instead\.$/, 'পণ্যের লেনদেন আছে, তাই মুছে ফেলা যাবে না। এর স্টক ০ করুন।'],
+  [/^SKU already exists$/, 'এই SKU আগেই আছে'],
+  [/^Select a product$/, 'একটি পণ্য নির্বাচন করুন'],
+  [/^Quantity must be greater than 0$/, 'পরিমাণ ০-এর বেশি হতে হবে'],
+  [/^Invalid unit cost$/, 'ভুল একক খরচ'],
+  [/^Supplier name is required for due purchases$/, 'বাকিতে ক্রয়ের জন্য সরবরাহকারীর নাম আবশ্যক'],
+  [/^Cannot delete: part of this stock was already sold$/, 'মুছে ফেলা যাবে না: এই স্টকের কিছু অংশ ইতিমধ্যে বিক্রি হয়েছে'],
+  [/^Not enough stock\. Available: (.+)$/, 'যথেষ্ট স্টক নেই। আছে: $1'],
+  [/^Discount is bigger than the sale amount$/, 'ছাড় বিক্রয়মূল্যের চেয়ে বেশি'],
+  [/^Customer name is required for due sales$/, 'বাকিতে বিক্রয়ের জন্য গ্রাহকের নাম আবশ্যক'],
+  [/^Enter a valid amount$/, 'সঠিক পরিমাণ লিখুন'],
+  [/^Amount is more than the due \((.+)\)$/, 'বাকির ($1) চেয়ে বেশি টাকা'],
+  [/^No due found for (.+)$/, '$1-এর কোনো বাকি নেই'],
+  [/^Delivered order cannot be edited$/, 'ডেলিভারি হওয়া অর্ডার সম্পাদনা করা যায় না'],
+  [/^Delivered order cannot be deleted$/, 'ডেলিভারি হওয়া অর্ডার মুছে ফেলা যায় না'],
+  [/^Order already delivered$/, 'অর্ডার ইতিমধ্যে ডেলিভারি হয়েছে'],
+  [/^Invalid status$/, 'ভুল স্ট্যাটাস'],
+  [/^Amount must be greater than 0$/, 'টাকা ০-এর বেশি হতে হবে'],
+  [/^Share cannot be negative$/, 'শেয়ার ঋণাত্মক হতে পারে না'],
+  [/^Total share must be exactly 100% \(now (.+)%\)$/, 'মোট শেয়ার ঠিক ১০০% হতে হবে (এখন $1%)'],
+  [/^Invalid date$/, 'ভুল তারিখ'],
+  [/^Values cannot be negative$/, 'মান ঋণাত্মক হতে পারে না'],
+  [/^Price and discount cannot be negative$/, 'মূল্য ও ছাড় ঋণাত্মক হতে পারে না'],
+  [/^Paid amount cannot be negative$/, 'পরিশোধিত টাকা ঋণাত্মক হতে পারে না'],
+  [/^User not found$/, 'ব্যবহারকারী পাওয়া যায়নি'],
+  [/^Server is busy\. Please try again\.$/, 'সার্ভার ব্যস্ত আছে। আবার চেষ্টা করুন।'],
+  [/^No partners$/, 'কোনো পার্টনার নেই'],
+  [/^Select a partner$/, 'একটি পার্টনার নির্বাচন করুন'],
+  [/^Return is more than this partner's invested capital \((.+)\)$/, 'ফেরতের পরিমাণ এই পার্টনারের বিনিয়োগ মূলধনের ($1) চেয়ে বেশি'],
+  [/^You cannot demote or deactivate yourself$/, 'আপনি নিজের ভূমিকা কমাতে বা নিষ্ক্রিয় করতে পারবেন না'],
+  [/^Username already exists$/, 'এই ইউজারনেম আগেই আছে'],
+  [/^Password must be at least 6 characters$/, 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'],
+  [/^New password must be at least 6 characters$/, 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'],
+  [/^Old password is incorrect$/, 'পুরনো পাসওয়ার্ড ভুল'],
+  [/^Type RESET to confirm$/, 'নিশ্চিত করতে RESET লিখুন'],
+  [/^No response$/, 'কোনো সাড়া নেই'],
+  [/^Cannot reach server\. Check WEB_APP_URL and deploy Web App as: Execute as Me, Who has access: Anyone\.$/, 'সার্ভারে পৌঁছানো যাচ্ছে না। WEB_APP_URL যাচাই করুন এবং Web App ডিপ্লয় করুন: Execute as Me, Who has access: Anyone।'],
+  [/^Cannot reach server\. Check WEB_APP_URL and deploy Web App as: Execute as Me, Who has access: Anyone\. Then use the new \/exec URL\.$/, 'সার্ভারে পৌঁছানো যাচ্ছে না। WEB_APP_URL যাচাই করুন, Web App ডিপ্লয় করুন (Execute as Me, Who has access: Anyone) এবং নতুন /exec URL ব্যবহার করুন।'],
+  [/^Server returned non-JSON response\. Redeploy Web App \(Execute as Me, Who has access: Anyone\) and update WEB_APP_URL\.$/, 'সার্ভার JSON ফেরত দেয়নি। Web App আবার ডিপ্লয় করুন (Execute as Me, Who has access: Anyone) এবং WEB_APP_URL হালনাগাদ করুন।'],
+  [/^Server returned non-JSON response\. Make sure Web App is deployed as "Anyone" and you updated Code\.gs\.$/, 'সার্ভার JSON ফেরত দেয়নি। নিশ্চিত করুন Web App "Anyone" হিসেবে ডিপ্লয় করা আছে এবং Code.gs হালনাগাদ করা হয়েছে।']
+];
+function trErr(msg) {
+  const s = String(msg == null ? '' : msg);
+  if (LANG !== 'bn') return s;
+  const req = s.match(/^(.+) is required$/);
+  if (req) return t(req[1]) + ' আবশ্যক';
+  for (let i = 0; i < ERR_BN.length; i++) { const e = ERR_BN[i]; if (e[0].test(s)) return s.replace(e[0], e[1]); }
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = LANG === 'bn' ? 'bn' : 'en';
+  const set = (sel, txt) => { const n = $(sel); if (n) n.textContent = txt; };
+  set('#lsub', t('Chapai Poly Business – sign in'));
+  set('#lLu', t('Username'));
+  set('#lLp', t('Password'));
+  set('#lRem', t('Remember me'));
+  set('#lng', langLabel());
+  const b = $('#lbtn'); if (b && !b.disabled) b.textContent = t('Login');
+  const pwb = $('#pwb'); if (pwb) pwb.setAttribute('aria-label', t('Show password'));
+  const le = $('#lerr'); if (le) le.textContent = '';
+}
+function setLang(l) {
+  LANG = l === 'bn' ? 'bn' : 'en';
+  LS.s('cpb_lang', LANG);
+  applyLang();
+  if (typeof closeModal === 'function') closeModal();
+  if (USER) start({ user: USER, settings: SET, data: DB });
+}
+function toggleLang() { setLang(LANG === 'bn' ? 'en' : 'bn'); }
+
 /* ============================ CORE / LOCAL DATA STORE ============================ */
-let TOKEN = LS.g('fpb_t') || SS.g('fpb_t'), USER = null, SET = { BusinessName: 'Friends Poly Business', Currency: '৳' };
+let TOKEN = LS.g('cpb_t') || SS.g('cpb_t'), USER = null, SET = { BusinessName: 'Chapai Poly Business', Currency: '৳' };
 let DB = { Products: [], Sales: [], Orders: [], Purchases: [], Expenses: [], Partners: [], Investments: [], Withdrawals: [], Users: [] };
 const H = {}, PG = {};
 const $ = s => document.querySelector(s);
@@ -189,17 +404,18 @@ const sm = (a, k) => r2(a.reduce((t, x) => t + (Number(x[k]) || 0), 0));
 const pname = id => (DB.Partners.find(p => p.ID === id) || {}).Name || '?';
 
 // ===== CONFIG: paste your deployed Google Apps Script Web App URL here =====
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby1bned_b9fRX4HsFcyu6WgyGD8RbU9jvCL9GRAYqWAziJuPRF51FnjleeM_DXI-3V5pQ/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw9KLsUsGvRpMs7hRa5lEjbdeKIfNx4FqK4fO9or2o2gkVB-DoeSsZfa-VHR6bg8MRo/exec';
 
 const inGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
 
 let busyN = 0, cur_ = '';
 function busy(on) { busyN += on ? 1 : -1; $('#busy').style.display = busyN > 0 ? 'block' : 'none'; }
-function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3000); }
+function toast(m, err) { const el = $('#toast'); el.textContent = err ? (trErr(m) !== String(m) ? trErr(m) : t(m)) : t(m); el.className = err ? 'err' : ''; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3000); }
 function view(h) { $('#view').innerHTML = h; }
 function applyData(d) { Object.keys(d || {}).forEach(k => DB[k] = d[k]); }
 function redraw() { if (cur_ && PG[cur_]) PG[cur_](); }
 
+const clean = p => JSON.parse(JSON.stringify(p || {}));
 async function api(action, payload, quiet) {
   if (!quiet) busy(true);
   try {
@@ -211,13 +427,13 @@ async function api(action, payload, quiet) {
             else { if (r && r.auth) doLogout(true); rej(new Error(r ? r.error : 'No response')); }
           })
           .withFailureHandler(e => rej(new Error(e.message || e)))
-          .api(TOKEN, action, payload || {});
+          .api(TOKEN, action, clean(payload));
       });
     } else {
       const resp = await fetch(WEB_APP_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight with Apps Script
-        body: JSON.stringify({ token: TOKEN, action, params: payload || {} })
+        body: JSON.stringify({ token: TOKEN, action, params: clean(payload) })
       });
       const text = await resp.text();
       let r;
@@ -240,32 +456,33 @@ async function run(fn) { try { await fn(); } catch (e) { toast(e.message, true);
 
 /* ============================ LOGIN ============================ */
 (function initLogin() {
-  const u = LS.g('fpb_user');
+  applyLang();
+  const u = LS.g('cpb_user');
   if (u) { $('#lu').value = u; $('#remU').checked = true; setTimeout(() => $('#lp').focus(), 50); }
 })();
 function togglePw() { const i = $('#lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('#pwb').textContent = show ? '🙈' : '👁️'; }
 function doLogin() {
   const u = $('#lu').value.trim(), p = $('#lp').value;
   $('#lerr').textContent = '';
-  if (!u || !p) { $('#lerr').textContent = 'Enter username and password'; return; }
-  $('#lbtn').disabled = true; $('#lbtn').textContent = 'Loading data…'; busy(true);
+  if (!u || !p) { $('#lerr').textContent = t('Enter username and password'); return; }
+  $('#lbtn').disabled = true; $('#lbtn').textContent = t('Loading data…'); busy(true);
   const onOk = r => {
-    busy(false); $('#lbtn').disabled = false; $('#lbtn').textContent = 'Login';
-    if (!r.ok) { $('#lerr').textContent = r.error; return; }
+    busy(false); $('#lbtn').disabled = false; $('#lbtn').textContent = t('Login');
+    if (!r.ok) { $('#lerr').textContent = trErr(r.error); return; }
     TOKEN = r.token;
     const remember = $('#remU').checked;
-    if (remember) { LS.s('fpb_user', u); LS.s('fpb_t', TOKEN); SS.d('fpb_t'); }
-    else { LS.d('fpb_user'); LS.d('fpb_t'); SS.s('fpb_t', TOKEN); }
+    if (remember) { LS.s('cpb_user', u); LS.s('cpb_t', TOKEN); SS.d('cpb_t'); }
+    else { LS.d('cpb_user'); LS.d('cpb_t'); SS.s('cpb_t', TOKEN); }
     $('#lp').value = '';
     start(r);
   };
   const onErr = e => {
-    busy(false); $('#lbtn').disabled = false; $('#lbtn').textContent = 'Login';
+    busy(false); $('#lbtn').disabled = false; $('#lbtn').textContent = t('Login');
     const msg = (e && e.message) ? e.message : String(e);
     if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
-      $('#lerr').textContent = 'Cannot reach server. Check WEB_APP_URL and deploy Web App as: Execute as Me, Who has access: Anyone. Then use the new /exec URL.';
+      $('#lerr').textContent = trErr('Cannot reach server. Check WEB_APP_URL and deploy Web App as: Execute as Me, Who has access: Anyone. Then use the new /exec URL.');
     } else {
-      $('#lerr').textContent = msg;
+      $('#lerr').textContent = trErr(msg);
     }
     console.error('Login error:', e);
   };
@@ -287,11 +504,11 @@ function doLogout(silent) {
     if (inGAS()) google.script.run.logout(TOKEN);
     else fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', token: TOKEN }) }).catch(()=>{});
   }
-  TOKEN = null; USER = null; LS.d('fpb_t'); SS.d('fpb_t');
+  TOKEN = null; USER = null; LS.d('cpb_t'); SS.d('cpb_t');
   toggleSide(false);
   $('#app').hidden = true; $('#login').hidden = false; $('#lp').value = '';
-  const u = LS.g('fpb_user'); if (u) $('#lu').value = u;
-  if (silent) toast('Session expired. Please login again.', true);
+  const u = LS.g('cpb_user'); if (u) $('#lu').value = u;
+  if (silent) toast(t('Session expired. Please login again.'), true);
 }
 
 /* ============================ NAV ============================ */
@@ -315,19 +532,20 @@ function toggleSide(force) {
 function start(r) {
   USER = r.user; SET = r.settings; applyData(r.data);
   $('#login').hidden = true; $('#app').hidden = false;
-  document.title = SET.BusinessName + ' – FPB Pro';
+  document.title = SET.BusinessName + ' – CPB Pro';
   const allowed = PAGES.filter(p => RANK[USER.Role] >= p.min);
-  $('#side').innerHTML = `<div class="brand">FPB Pro</div><div class="sub">${esc(SET.BusinessName)}</div>` +
-    allowed.map(p => `<a id="nav_${p.id}" onclick="go('${p.id}')">${p.ic} ${p.t}</a>`).join('') +
-    `<div class="who mob"><div>👤 ${esc(USER.FullName)} · ${USER.Role}</div>
-      <a onclick="toggleSide(false);H.refresh()">🔄 Refresh data</a><a onclick="toggleSide(false);H.chpw()">🔑 Change password</a><a onclick="doLogout()">🚪 Logout</a></div>`;
-  $('#bnav').innerHTML = allowed.filter(p => BOTTOM.indexOf(p.id) > -1).map(p => `<a id="bn_${p.id}" onclick="go('${p.id}')"><i>${p.ic}</i>${p.s}</a>`).join('') +
-    `<a onclick="toggleSide(true)"><i>☰</i>More</a>`;
+  $('#side').innerHTML = `<div class="brand">CPB Pro</div><div class="sub">${esc(SET.BusinessName)}</div>` +
+    allowed.map(p => `<a id="nav_${p.id}" onclick="go('${p.id}')">${p.ic} ${t(p.t)}</a>`).join('') +
+    `<div class="who mob"><div>👤 ${esc(USER.FullName)} · ${t(USER.Role)}</div>
+      <a onclick="toggleSide(false);H.refresh()">🔄 ${t('Refresh data')}</a><a onclick="toggleSide(false);H.chpw()">🔑 ${t('Change password')}</a><a onclick="doLogout()">🚪 ${t('Logout')}</a></div>`;
+  $('#bnav').innerHTML = allowed.filter(p => BOTTOM.indexOf(p.id) > -1).map(p => `<a id="bn_${p.id}" onclick="go('${p.id}')"><i>${p.ic}</i>${t(p.s)}</a>`).join('') +
+    `<a onclick="toggleSide(true)"><i>☰</i>${t('More')}</a>`;
   $('#top').innerHTML = `<div><button class="btn ghost sm mob" onclick="toggleSide(true)" style="margin-right:6px">☰</button><b>${esc(SET.BusinessName)}</b></div>
-    <div><span class="dsk">👤 ${esc(USER.FullName)} <span class="badge">${USER.Role}</span>
-    <button class="btn ghost sm" onclick="H.chpw()">Password</button>
-    <button class="btn red sm" onclick="doLogout()">Logout</button></span>
-    <button class="btn ghost sm" onclick="H.refresh()" title="Refresh">🔄</button></div>`;
+    <div><a class="lang" onclick="toggleLang()">${langLabel()}</a>
+    <span class="dsk">👤 ${esc(USER.FullName)} <span class="badge">${t(USER.Role)}</span>
+    <button class="btn ghost sm" onclick="H.chpw()">${t('Password')}</button>
+    <button class="btn red sm" onclick="doLogout()">${t('Logout')}</button></span>
+    <button class="btn ghost sm" onclick="H.refresh()" title="${t('Refresh')}">🔄</button></div>`;
   go(cur_ && PG[cur_] && $('#nav_' + cur_) ? cur_ : 'dash');
 }
 function go(id) {
@@ -337,12 +555,13 @@ function go(id) {
   toggleSide(false);
   PG[id](); window.scrollTo(0, 0);
 }
-H.refresh = () => run(async () => { const r = await api('bootstrap'); applyData(r.data); redraw(); toast('Data refreshed'); });
+H.refresh = () => run(async () => { const r = await api('bootstrap'); applyData(r.data); if (r.settings) SET = r.settings; redraw(); toast('Data refreshed'); });
 setInterval(async () => {
   if (!USER || document.hidden || $('#modal').classList.contains('show')) return;
   try {
     const before = JSON.stringify(DB), r = await api('bootstrap', {}, true); applyData(r.data);
-    if (JSON.stringify(DB) !== before && !($('#q') && $('#q').value)) redraw();
+    const ae = document.activeElement;
+    if (JSON.stringify(DB) !== before && !($('#q') && $('#q').value) && !(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) redraw();
   } catch (e) {}
 }, 90000);
 
@@ -351,20 +570,20 @@ function closeModal() { $('#modal').classList.remove('show'); document.body.styl
 function openForm(title, fields, submit, after, btn) {
   const f = fields.map(x => {
     const id = 'f_' + x.k; let inp;
-    if (x.type === 'select') inp = `<select id="${id}">${x.opts.map(o => `<option value="${esc(o.v)}" ${String(o.v) === String(x.val) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`;
+    if (x.type === 'select') inp = `<select id="${id}">${x.opts.map(o => `<option value="${esc(o.v)}" ${String(o.v) === String(x.val) ? 'selected' : ''}>${esc(t(o.l))}</option>`).join('')}</select>`;
     else if (x.type === 'textarea') inp = `<textarea id="${id}" rows="2">${esc(x.val || '')}</textarea>`;
-    else inp = `<input id="${id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'step="any" inputmode="decimal"' : ''} value="${esc(x.val == null ? '' : x.val)}" ${x.ph ? `placeholder="${esc(x.ph)}"` : ''} ${x.ro ? 'readonly' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : ''}>`;
-    return `<label class="fld ${x.full ? 'full' : ''}"><span>${x.label}</span>${inp}</label>`;
+    else inp = `<input id="${id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'step="any" inputmode="decimal"' : ''} value="${esc(x.val == null ? '' : x.val)}" ${x.ph ? `placeholder="${esc(t(x.ph))}"` : ''} ${x.ro ? 'readonly' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : ''}>`;
+    return `<label class="fld ${x.full ? 'full' : ''}"><span>${t(x.label)}</span>${inp}</label>`;
   }).join('');
-  $('#modalBox').innerHTML = `<h3>${title}</h3><div class="grid">${f}</div><div class="err" id="formErr"></div>
-    <div class="row end"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="formOk">${btn || 'Save'}</button></div>`;
+  $('#modalBox').innerHTML = `<h3>${t(title)}</h3><div class="grid">${f}</div><div class="err" id="formErr"></div>
+    <div class="row end"><button class="btn ghost" onclick="closeModal()">${t('Cancel')}</button><button class="btn" id="formOk">${t(btn || 'Save')}</button></div>`;
   $('#modal').classList.add('show'); document.body.style.overflow = 'hidden';
   if (after) after();
   if (window.innerWidth > 820) { const first = $('#modalBox input:not([readonly]),#modalBox select'); if (first) first.focus(); }
   const ok = async () => {
     const d = {}; fields.forEach(x => d[x.k] = $('#f_' + x.k).value);
-    const b = $('#formOk'); b.disabled = true; const old = b.textContent; b.textContent = 'Saving…';
-    try { await submit(d); closeModal(); } catch (e) { $('#formErr').textContent = e.message; b.disabled = false; b.textContent = old; }
+    const b = $('#formOk'); b.disabled = true; const old = b.textContent; b.textContent = t('Saving…');
+    try { await submit(d); closeModal(); } catch (e) { $('#formErr').textContent = trErr(e.message); b.disabled = false; b.textContent = old; }
   };
   $('#formOk').onclick = ok;
   $('#modalBox').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && !$('#formOk').disabled) ok(); if (e.key === 'Escape') closeModal(); };
@@ -373,32 +592,32 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 
 /* table on desktop, cards on phones. keep=true → compact table also on phones */
 function tableHtml(cols, rows, keep) {
-  const tbl = `<div class="tw ${keep ? 'keep' : ''}"><table><thead><tr>${cols.map(c => `<th class="${c.c || ''}">${c.h}</th>`).join('')}</tr></thead><tbody>` +
+  const tbl = `<div class="tw ${keep ? 'keep' : ''}"><table><thead><tr>${cols.map(c => `<th class="${c.c || ''}">${c.h === '' ? '' : t(c.h)}</th>`).join('')}</tr></thead><tbody>` +
     (rows.map(r => `<tr>${cols.map(c => `<td class="${c.c || ''}">${c.f(r)}</td>`).join('')}</tr>`).join('') ||
-      `<tr><td colspan="${cols.length}" style="text-align:center;color:#64748b;padding:24px">No records</td></tr>`) + `</tbody></table></div>`;
+      `<tr><td colspan="${cols.length}" style="text-align:center;color:#64748b;padding:24px">${t('No records')}</td></tr>`) + `</tbody></table></div>`;
   if (keep) return tbl;
   const pri = ['Name', 'Product', 'Partner', 'Username', 'Customer', 'Category', 'Date'];
-  let ti = -1; for (const t of pri) { ti = cols.findIndex(c => c.h === t); if (ti > -1) break; }
+  let ti = -1; for (const key of pri) { ti = cols.findIndex(c => c.h === key); if (ti > -1) break; }
   if (ti < 0) ti = 0;
   const act = cols.find(c => c.h === '');
   const cards = rows.map(r => {
     const body = cols.map((c, i) => {
       if (i === ti || c.h === '') return '';
       const v = c.f(r); if (String(v).replace(/<[^>]*>/g, '').trim() === '') return '';
-      return `<div><small>${c.h}</small><span>${v}</span></div>`;
+      return `<div><small>${t(c.h)}</small><span>${v}</span></div>`;
     }).join('');
     const a = act ? act.f(r) : '';
     return `<div class="mc"><div class="mh">${cols[ti].f(r)}</div><div class="mg">${body}</div>${a ? `<div class="ma">${a}</div>` : ''}</div>`;
-  }).join('') || '<div class="empty">No records</div>';
+  }).join('') || `<div class="empty">${t('No records')}</div>`;
   return tbl + `<div class="cl">${cards}</div>`;
 }
 function listPage(title, addBtn, rows, cols, newestFirst) {
-  view(`<div class="bar"><h2>${title}</h2><input id="q" type="search" placeholder="🔍 Search..."><span id="cnt" class="badge"></span><span class="fab">${addBtn || ''}</span></div><div id="tbl"></div>`);
+  view(`<div class="bar"><h2>${t(title)}</h2><input id="q" type="search" placeholder="🔍 ${t('Search...')}"><span id="cnt" class="badge"></span><span class="fab">${addBtn || ''}</span></div><div id="tbl"></div>`);
   const draw = () => {
     const q = ($('#q').value || '').toLowerCase();
     let f = rows.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
     if (newestFirst) f = f.slice().reverse();
-    $('#tbl').innerHTML = tableHtml(cols, f); $('#cnt').textContent = f.length + ' records';
+    $('#tbl').innerHTML = tableHtml(cols, f); $('#cnt').textContent = tf('{0} records', f.length);
   };
   $('#q').oninput = draw; draw();
 }
@@ -408,6 +627,8 @@ const catOpts = (cur) => {
   if (cur && !list.includes(cur)) list.unshift(cur);
   return list.map(c => ({ v: c, l: c }));
 };
+const UNITS = ['pcs','kg','gm','roll','packet','carton','bundle','liter','meter'];
+const unitOpts = cur => { const l = UNITS.slice(); if (cur && !l.includes(cur)) l.unshift(cur); return l.map(u => ({ v: u, l: u })); };
 const prodOpts = (ps, st) => ps.map(p => ({ v: p.ID, l: p.Name + (st ? ` (stock: ${qf(p.Stock)} ${p.Unit || ''})` : '') }));
 const mutate = (action, payload, msg, after) => api(action, payload).then(() => { toast(msg); (after || redraw)(); });
 
@@ -448,7 +669,7 @@ function monthRange() { const d = new Date(), y = d.getFullYear(), m = pad(d.get
 PG.dash = () => {
   const mr = monthRange(), from = window._df || mr[0], to = window._dt || mr[1];
   const s = summary(from, to), mo = monthly(), pr = partnerRows(from, to), cap = capital();
-  const k = (l, v, c) => `<div class="card ${c || ''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
+  const k = (l, v, c) => `<div class="card ${c || ''}"><div class="l">${t(l)}</div><div class="v">${money(v)}</div></div>`;
   const roi = cap > 0 ? r2(summary('', '').net / cap * 100) : 0;
   const mx = Math.max(1, ...mo.map(x => Math.max(x.revenue, x.expenses, Math.abs(x.net))));
   const hgt = v => Math.max(2, Math.round(Math.abs(v) / mx * 140));
@@ -462,32 +683,32 @@ PG.dash = () => {
     ${k('Customer Due', s.receivable, 'a')}${k('Supplier Due', s.payable, 'a')}
     ${k('Operating cash flow', s.cashFlow, s.cashFlow >= 0 ? 'g' : 'r')}${k('Stock Value (cost)', s.stockValue, 'b')}
     ${k('💼 Total Investment', cap, 'b')}${k('💵 Cash in hand (est.)', cashInHand(), cashInHand() >= 0 ? 'g' : 'r')}
-    <div class="card ${roi >= 0 ? 'g' : 'r'}"><div class="l">ROI (profit ÷ capital)</div><div class="v">${roi}%</div></div>
+    <div class="card ${roi >= 0 ? 'g' : 'r'}"><div class="l">${t('ROI (profit ÷ capital)')}</div><div class="v">${roi}%</div></div>
   `;
 
   view(`
-  <div class="bar"><h2>Dashboard</h2>
+  <div class="bar"><h2>${t('Dashboard')}</h2>
     <input type="date" id="df" value="${from}" style="max-width:150px"><input type="date" id="dt" value="${to}" style="max-width:150px">
-    <button class="btn" onclick="window._df=$('#df').value;window._dt=$('#dt').value;PG.dash()">Apply</button>
-    <button class="btn ghost" onclick="window._df='';window._dt='';PG.dash()">This month</button>
-    <button class="btn ghost" onclick="window._df='2000-01-01';window._dt='2100-12-31';PG.dash()">All time</button></div>
+    <button class="btn" onclick="window._df=$('#df').value;window._dt=$('#dt').value;PG.dash()">${t('Apply')}</button>
+    <button class="btn ghost" onclick="window._df='';window._dt='';PG.dash()">${t('This month')}</button>
+    <button class="btn ghost" onclick="window._df='2000-01-01';window._dt='2100-12-31';PG.dash()">${t('All time')}</button></div>
   <div class="cards">${cards}</div>
   <div class="two">
-    <div class="panel"><h3>Last 6 months</h3><div class="chart">${mo.map(x => `<div class="mcol"><div class="bars">
-      <i style="height:${hgt(x.revenue)}px;background:#2563eb" title="Sales ${x.revenue}"></i>
-      <i style="height:${hgt(x.expenses)}px;background:#d97706" title="Expenses ${x.expenses}"></i>
-      <i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="Net ${x.net}"></i></div>${x.month.slice(2)}</div>`).join('')}</div>
-      <div class="leg"><b style="background:#2563eb"></b>Sales<b style="background:#d97706"></b>Expenses<b style="background:#16a34a"></b>Net</div></div>
-    <div class="panel"><h3>🤝 Partners (selected period)</h3>${tableHtml([
+    <div class="panel"><h3>${t('Last 6 months')}</h3><div class="chart">${mo.map(x => `<div class="mcol"><div class="bars">
+      <i style="height:${hgt(x.revenue)}px;background:#2563eb" title="${t('Sales')} ${x.revenue}"></i>
+      <i style="height:${hgt(x.expenses)}px;background:#d97706" title="${t('Expenses')} ${x.expenses}"></i>
+      <i style="height:${hgt(x.net)}px;background:${x.net >= 0 ? '#16a34a' : '#dc2626'}" title="${t('Net')} ${x.net}"></i></div>${x.month.slice(2)}</div>`).join('')}</div>
+      <div class="leg"><b style="background:#2563eb"></b>${t('Sales')}<b style="background:#d97706"></b>${t('Expenses')}<b style="background:#16a34a"></b>${t('Net')}</div></div>
+    <div class="panel"><h3>${t('🤝 Partners (selected period)')}</h3>${tableHtml([
       { h: 'Partner', f: x => esc(x.Name) }, { h: 'Invested', c: 'num', f: x => money(x.inv) }, { h: 'Profit %', c: 'num', f: x => x.Share + '%' },
       { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` }], pr, true)}</div>
   </div>
   <div class="two">
-    <div class="panel"><h3>🏆 Top products by profit</h3>${tableHtml([
+    <div class="panel"><h3>${t('🏆 Top products by profit')}</h3>${tableHtml([
       { h: 'Product', f: x => esc(x.name) }, { h: 'Qty', c: 'num', f: x => qf(x.qty) },
       { h: 'Revenue', c: 'num', f: x => money(x.revenue) }, { h: 'Profit', c: 'num', f: x => `<span class="${cls(x.profit)}">${money(x.profit)}</span>` }
     ], top, true)}</div>
-    <div class="panel"><h3>⚠️ Low stock</h3>${tableHtml([
+    <div class="panel"><h3>${t('⚠️ Low stock')}</h3>${tableHtml([
       { h: 'Product', f: x => esc(x.Name) }, { h: 'Stock', c: 'num', f: x => `<span class="badge low">${qf(x.Stock)} ${esc(x.Unit)}</span>` },
       { h: 'Min', c: 'num', f: x => qf(x.MinStock) }], low, true)}</div>
   </div>`);
@@ -520,18 +741,19 @@ function buildReport(from, to) {
 function downloadCSV(name, rows) {
   const escCSV = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
   const csv = rows.map(r => r.map(escCSV).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 function generateReportCSV() {
   const r = buildReport(window._rf || monthRange()[0], window._rt || monthRange()[1]);
   const rows = [['Report', `${r.from} to ${r.to}`], [], ['Metric','Amount'], ...r.metrics.map(m => [m[0], m[1]]), [], ['Top Products'], ['Product','Qty','Revenue','Profit']];
   r.top.forEach(x => rows.push([x.name, x.qty, x.revenue, x.profit]));
-  downloadCSV(`fpb-report-${r.from}-to-${r.to}.csv`, rows);
+  downloadCSV(`cpb-report-${r.from}-to-${r.to}.csv`, rows);
   toast('Report CSV generated');
 }
 
@@ -542,15 +764,15 @@ function printReport() {
 PG.report = () => {
   const mr = monthRange(), from = window._rf || mr[0], to = window._rt || mr[1];
   const r = buildReport(from, to);
-  const k = (l,v,c)=>`<div class="card ${c||''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
+  const k = (l,v,c)=>`<div class="card ${c||''}"><div class="l">${t(l)}</div><div class="v">${money(v)}</div></div>`;
   view(`
-    <div class="bar"><h2>Reports</h2>
+    <div class="bar"><h2>${t('Reports')}</h2>
       <input type="date" id="rf" value="${from}" style="max-width:150px"><input type="date" id="rt" value="${to}" style="max-width:150px">
-      <button class="btn" onclick="window._rf=$('#rf').value;window._rt=$('#rt').value;PG.report()">Apply</button>
-      <button class="btn ghost" onclick="window._rf='';window._rt='';PG.report()">This month</button>
-      <button class="btn ghost" onclick="window._rf='2000-01-01';window._rt='2100-12-31';PG.report()">All time</button>
-      <button class="btn blu" onclick="generateReportCSV()">Generate CSV</button>
-      <button class="btn ghost" onclick="printReport()">Print</button>
+      <button class="btn" onclick="window._rf=$('#rf').value;window._rt=$('#rt').value;PG.report()">${t('Apply')}</button>
+      <button class="btn ghost" onclick="window._rf='';window._rt='';PG.report()">${t('This month')}</button>
+      <button class="btn ghost" onclick="window._rf='2000-01-01';window._rt='2100-12-31';PG.report()">${t('All time')}</button>
+      <button class="btn blu" onclick="generateReportCSV()">${t('Generate CSV')}</button>
+      <button class="btn ghost" onclick="printReport()">${t('Print')}</button>
     </div>
     <div class="cards">
       ${k('Total Sales', r.s.revenue, 'b')}
@@ -561,11 +783,11 @@ PG.report = () => {
       ${k('Customer Due', r.s.receivable, 'a')}
       ${k('Supplier Due', r.s.payable, 'a')}
     </div>
-    <div class="panel"><h3>Summary (${esc(from)} to ${esc(to)})</h3>${tableHtml([
-      {h:'Metric', f:x=>esc(x[0])},
+    <div class="panel"><h3>${tf('Summary ({0} to {1})', esc(from), esc(to))}</h3>${tableHtml([
+      {h:'Metric', f:x=>esc(t(x[0]))},
       {h:'Amount', c:'num', f:x=>money(x[1])}
     ], r.metrics, true)}</div>
-    <div class="panel"><h3>Top products by profit</h3>${tableHtml([
+    <div class="panel"><h3>${t('Top products by profit')}</h3>${tableHtml([
       {h:'Product', f:x=>esc(x.name)},{h:'Qty', c:'num', f:x=>qf(x.qty)},{h:'Revenue', c:'num', f:x=>money(x.revenue)},{h:'Profit', c:'num', f:x=>`<span class="${cls(x.profit)}">${money(x.profit)}</span>`}
     ], r.top, true)}</div>
   `);
@@ -579,27 +801,27 @@ PG.products = () => {
   cols.push({ h: 'Stock', c: 'num', f: r => `<span class="badge ${+r.Stock <= +r.MinStock ? 'low' : 'ok'}">${qf(r.Stock)}</span>` });
   cols.push({ h: 'Min', c: 'num', f: r => qf(r.MinStock) });
   if (isMgr()) cols.push({ h: 'Stock Value', c: 'num', f: r => money(r.Stock * r.CostPrice) });
-  if (isMgr()) cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.editProduct('${r.ID}')">Edit</button>` + (isAdm() ? `<button class="btn sm red" onclick="H.delProduct('${r.ID}')">Del</button>` : '') });
-  listPage('Products & Stock', isMgr() ? '<button class="btn" onclick="H.editProduct()">+ Add Product</button>' : '', DB.Products, cols);
+  if (isMgr()) cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.editProduct('${r.ID}')">${t('Edit')}</button>` + (isAdm() ? `<button class="btn sm red" onclick="H.delProduct('${r.ID}')">${t('Del')}</button>` : '') });
+  listPage('Products & Stock', isMgr() ? `<button class="btn" onclick="H.editProduct()">${t('+ Add Product')}</button>` : '', DB.Products, cols);
 };
 H.editProduct = id => {
   const p = id ? DB.Products.find(x => x.ID === id) : {};
   openForm(id ? 'Edit Product' : 'New Product', [
     { k: 'SKU', label: 'SKU / Code', val: p.SKU }, { k: 'Name', label: 'Product name *', val: p.Name },
     { k: 'Category', label: 'Category', type: 'select', opts: catOpts(p.Category || 'Poly Bag'), val: p.Category || 'Poly Bag' },
-    { k: 'Unit', label: 'Unit', type: 'select', opts: ['pcs','kg','gm','roll','packet','carton','bundle','liter','meter'].map(u=>({v:u,l:u})), val: p.Unit || 'kg' },
+    { k: 'Unit', label: 'Unit', type: 'select', opts: unitOpts(p.Unit), val: p.Unit || 'kg' },
     { k: 'CostPrice', label: 'Cost price', type: 'number', val: p.CostPrice || 0 }, { k: 'SellPrice', label: 'Sell price', type: 'number', val: p.SellPrice || 0 },
     { k: 'Stock', label: id ? 'Stock (adjust)' : 'Opening stock', type: 'number', val: p.Stock || 0 }, { k: 'MinStock', label: 'Low-stock alert at', type: 'number', val: p.MinStock || 0 }
   ], d => { d.ID = id; return mutate('saveProduct', d, 'Product saved'); });
 };
-H.delProduct = id => { if (confirm('Delete this product?')) run(() => mutate('deleteProduct', { id }, 'Deleted')); };
+H.delProduct = id => { if (confirm(t('Delete this product?'))) run(() => mutate('deleteProduct', { id }, 'Deleted')); };
 
 /* ============================ PURCHASES ============================ */
-PG.purchases = () => listPage('Buy / Purchase', '<button class="btn" onclick="H.newPurchase()">+ New Purchase</button>', DB.Purchases, [
-  { h: 'Date', f: r => r.Date }, { h: 'ID', f: r => r.ID }, { h: 'Supplier', f: r => esc(r.Supplier) }, { h: 'Product', f: r => esc(r.ProductName) },
+PG.purchases = () => listPage('Buy / Purchase', `<button class="btn" onclick="H.newPurchase()">${t('+ New Purchase')}</button>`, DB.Purchases, [
+  { h: 'Date', f: r => esc(r.Date) }, { h: 'ID', f: r => esc(r.ID) }, { h: 'Supplier', f: r => esc(r.Supplier) }, { h: 'Product', f: r => esc(r.ProductName) },
   { h: 'Qty', c: 'num', f: r => qf(r.Qty) }, { h: 'Unit Cost', c: 'num', f: r => money(r.UnitCost) }, { h: 'Total', c: 'num', f: r => '<b>' + money(r.Total) + '</b>' },
   { h: 'Paid', c: 'num', f: r => money(r.Paid) }, { h: 'Due', c: 'num', f: r => r.Due > 0 ? `<span class="neg">${money(r.Due)}</span>` : '—' },
-  { h: '', f: r => (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Purchases','${r.ID}',${r.Due})">Pay due</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deletePurchase','${r.ID}','purchase')">Del</button>` : '') }
+  { h: '', f: r => (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Purchases','${r.ID}',${r.Due})">${t('Pay due')}</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deletePurchase','${r.ID}','purchase')">${t('Del')}</button>` : '') }
 ], true);
 H.newPurchase = () => {
   const ps = DB.Products; if (!ps.length) return toast('Add a product first', true);
@@ -615,14 +837,14 @@ H.newPurchase = () => {
 /* ============================ SALES ============================ */
 PG.sales = () => {
   const cols = [
-    { h: 'Date', f: r => r.Date }, { h: 'ID', f: r => r.ID }, { h: 'Customer', f: r => esc(r.Customer) }, { h: 'Product', f: r => esc(r.ProductName) },
+    { h: 'Date', f: r => esc(r.Date) }, { h: 'ID', f: r => esc(r.ID) }, { h: 'Customer', f: r => esc(r.Customer) }, { h: 'Product', f: r => esc(r.ProductName) },
     { h: 'Qty', c: 'num', f: r => qf(r.Qty) }, { h: 'Price', c: 'num', f: r => money(r.UnitPrice) }, { h: 'Disc.', c: 'num', f: r => money(r.Discount) },
     { h: 'Total', c: 'num', f: r => '<b>' + money(r.Total) + '</b>' }, { h: 'Paid', c: 'num', f: r => money(r.Paid) },
     { h: 'Due', c: 'num', f: r => r.Due > 0 ? `<span class="neg">${money(r.Due)}</span>` : '—' }
   ];
   cols.push({ h: 'Profit', c: 'num', f: r => `<span class="${cls(r.Profit)}">${money(r.Profit)}</span>` });
-  cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.bill('${r.ID}')">Bill</button>` + (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Sales','${r.ID}',${r.Due})">Collect</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deleteSale','${r.ID}','sale')">Del</button>` : '') });
-  listPage('Sell', '<button class="btn" onclick="H.newSale()">+ New Sale</button>', DB.Sales, cols, true);
+  cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.bill('${r.ID}')">${t('Bill')}</button>` + (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Sales','${r.ID}',${r.Due})">${t('Collect')}</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deleteSale','${r.ID}','sale')">${t('Del')}</button>` : '') });
+  listPage('Sell', `<button class="btn" onclick="H.newSale()">${t('+ New Sale')}</button>`, DB.Sales, cols, true);
 };
 H.newSale = () => {
   const ps = DB.Products; if (!ps.length) return toast('Add a product first', true);
@@ -639,18 +861,18 @@ H.newSale = () => {
 /* ============================ ORDERS ============================ */
 PG.orders = () => {
   const btns = r => {
-    if (r.Status === 'Delivered') return `<span class="badge ok">Sale ${esc(r.SaleID)}</span>`;
-    let b = `<button class="btn sm ghost" onclick="H.editOrder('${r.ID}')">Edit</button>`;
-    if (r.Status === 'Pending') b += `<button class="btn sm blu" onclick="H.status('${r.ID}','Confirmed')">Confirm</button>`;
-    b += `<button class="btn sm" onclick="H.deliver('${r.ID}')">Deliver</button>`;
-    if (r.Status !== 'Cancelled') b += `<button class="btn sm amb" onclick="H.status('${r.ID}','Cancelled')">Cancel</button>`;
-    if (isMgr()) b += `<button class="btn sm red" onclick="H.del('deleteOrder','${r.ID}','order')">Del</button>`;
+    if (r.Status === 'Delivered') return `<span class="badge ok">${tf('Sale {0}', esc(r.SaleID))}</span>`;
+    let b = `<button class="btn sm ghost" onclick="H.editOrder('${r.ID}')">${t('Edit')}</button>`;
+    if (r.Status === 'Pending') b += `<button class="btn sm blu" onclick="H.status('${r.ID}','Confirmed')">${t('Confirm')}</button>`;
+    b += `<button class="btn sm" onclick="H.deliver('${r.ID}')">${t('Deliver')}</button>`;
+    if (r.Status !== 'Cancelled') b += `<button class="btn sm amb" onclick="H.status('${r.ID}','Cancelled')">${t('Cancel')}</button>`;
+    if (isMgr()) b += `<button class="btn sm red" onclick="H.del('deleteOrder','${r.ID}','order')">${t('Del')}</button>`;
     return b;
   };
-  listPage('Orders', '<button class="btn" onclick="H.editOrder()">+ New Order</button>', DB.Orders, [
-    { h: 'Date', f: r => r.Date }, { h: 'ID', f: r => r.ID }, { h: 'Customer', f: r => esc(r.Customer) }, { h: 'Phone', f: r => r.Phone ? `<a href="tel:${esc(r.Phone)}">${esc(r.Phone)}</a>` : '' },
+  listPage('Orders', `<button class="btn" onclick="H.editOrder()">${t('+ New Order')}</button>`, DB.Orders, [
+    { h: 'Date', f: r => esc(r.Date) }, { h: 'ID', f: r => esc(r.ID) }, { h: 'Customer', f: r => esc(r.Customer) }, { h: 'Phone', f: r => r.Phone ? `<a href="tel:${esc(r.Phone)}">${esc(r.Phone)}</a>` : '' },
     { h: 'Product', f: r => esc(r.ProductName) }, { h: 'Qty', c: 'num', f: r => qf(r.Qty) }, { h: 'Total', c: 'num', f: r => '<b>' + money(r.Total) + '</b>' },
-    { h: 'Status', f: r => `<span class="badge ${r.Status}">${r.Status}</span>` }, { h: '', f: btns }
+    { h: 'Status', f: r => `<span class="badge ${r.Status}">${t(r.Status)}</span>` }, { h: '', f: btns }
   ], true);
 };
 H.editOrder = id => {
@@ -664,20 +886,20 @@ H.editOrder = id => {
   ], d => { d.ID = id; return mutate('saveOrder', d, 'Order saved'); },
   () => { const s = $('#f_ProductID'), fill = () => { const p = ps.find(x => x.ID === s.value); if (p) $('#f_UnitPrice').value = p.SellPrice; }; s.onchange = fill; if (!id) fill(); });
 };
-H.status = (id, status) => run(() => mutate('setOrderStatus', { id, status }, 'Order ' + status));
+H.status = (id, status) => run(() => mutate('setOrderStatus', { id, status }, t('Order') + ' ' + t(status)));
 H.deliver = id => {
   const o = DB.Orders.find(x => x.ID === id);
-  openForm('Deliver order ' + id, [
-    { k: 'paid', label: `Amount received now (order total ${money(o.Total)}; blank = full)`, type: 'number', full: true }
+  openForm(tf('Deliver order {0}', id), [
+    { k: 'paid', label: tf('Amount received now (order total {0}; blank = full)', money(o.Total)), type: 'number', full: true }
   ], d => mutate('setOrderStatus', { id, status: 'Delivered', paid: d.paid }, 'Delivered – sale created, stock reduced'), null, 'Deliver');
 };
 
 /* ============================ EXPENSES ============================ */
-PG.expenses = () => listPage('Expenses <small style="color:#64748b">(total ' + money(sm(DB.Expenses, 'Amount')) + ')</small>',
-  '<button class="btn" onclick="H.newExpense()">+ Add Expense</button>', DB.Expenses, [
-  { h: 'Date', f: r => r.Date }, { h: 'ID', f: r => r.ID }, { h: 'Category', f: r => esc(r.Category) }, { h: 'Description', f: r => esc(r.Description) },
+PG.expenses = () => listPage(t('Expenses') + ' <small style="color:#64748b">(' + t('total') + ' ' + money(sm(DB.Expenses, 'Amount')) + ')</small>',
+  `<button class="btn" onclick="H.newExpense()">${t('+ Add Expense')}</button>`, DB.Expenses, [
+  { h: 'Date', f: r => esc(r.Date) }, { h: 'ID', f: r => esc(r.ID) }, { h: 'Category', f: r => esc(r.Category) }, { h: 'Description', f: r => esc(r.Description) },
   { h: 'Amount', c: 'num', f: r => '<b>' + money(r.Amount) + '</b>' }, { h: 'By', f: r => esc(r.By) },
-  { h: '', f: r => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteExpense','${r.ID}','expense')">Del</button>` : '' }
+  { h: '', f: r => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteExpense','${r.ID}','expense')">${t('Del')}</button>` : '' }
 ], true);
 H.newExpense = () => {
   const cats = ['Raw Material (Poly/Resin)', 'Factory Rent', 'Machine Maintenance', 'Electricity / Utility', 'Labor / Salary', 'Transport / Delivery', 'Packaging', 'Marketing', 'Tax / License', 'Other'];
@@ -692,31 +914,31 @@ PG.partners = () => {
   const mr = monthRange(), from = window._pf || mr[0], to = window._pt || mr[1];
   const rows = partnerRows(from, to), s = summary(from, to), all = summary('', ''), cap = capital();
   view(`
-  <div class="bar"><h2>Partners & Investment</h2>
+  <div class="bar"><h2>${t('Partners & Investment')}</h2>
     <input type="date" id="pf" value="${from}" style="max-width:150px"><input type="date" id="pt" value="${to}" style="max-width:150px">
-    <button class="btn" onclick="window._pf=$('#pf').value;window._pt=$('#pt').value;PG.partners()">Apply</button>
-    ${isAdm() ? '<button class="btn ghost" onclick="H.editPartners()">✏️ Shares</button><button class="btn blu" onclick="H.newInvest()">+ Investment</button><button class="btn amb" onclick="H.newWithdrawal()">+ Withdrawal</button>' : ''}</div>
+    <button class="btn" onclick="window._pf=$('#pf').value;window._pt=$('#pt').value;PG.partners()">${t('Apply')}</button>
+    ${isAdm() ? `<button class="btn ghost" onclick="H.editPartners()">${t('✏️ Shares')}</button><button class="btn blu" onclick="H.newInvest()">${t('+ Investment')}</button><button class="btn amb" onclick="H.newWithdrawal()">${t('+ Withdrawal')}</button>` : ''}</div>
   <div class="cards">
-    <div class="card ${s.net >= 0 ? 'g' : 'r'}"><div class="l">Net profit (period)</div><div class="v">${money(s.net)}</div></div>
-    <div class="card ${all.net >= 0 ? 'g' : 'r'}"><div class="l">Net profit (all time)</div><div class="v">${money(all.net)}</div></div>
-    <div class="card b"><div class="l">Total invested capital</div><div class="v">${money(cap)}</div></div>
-    <div class="card ${cashInHand() >= 0 ? 'g' : 'r'}"><div class="l">Cash in hand (est.)</div><div class="v">${money(cashInHand())}</div></div></div>
-  <div class="panel"><h3>Partner summary</h3>${tableHtml([
+    <div class="card ${s.net >= 0 ? 'g' : 'r'}"><div class="l">${t('Net profit (period)')}</div><div class="v">${money(s.net)}</div></div>
+    <div class="card ${all.net >= 0 ? 'g' : 'r'}"><div class="l">${t('Net profit (all time)')}</div><div class="v">${money(all.net)}</div></div>
+    <div class="card b"><div class="l">${t('Total invested capital')}</div><div class="v">${money(cap)}</div></div>
+    <div class="card ${cashInHand() >= 0 ? 'g' : 'r'}"><div class="l">${t('Cash in hand (est.)')}</div><div class="v">${money(cashInHand())}</div></div></div>
+  <div class="panel"><h3>${t('Partner summary')}</h3>${tableHtml([
     { h: 'Partner', f: x => '<b>' + esc(x.Name) + '</b>' }, { h: 'Invested', c: 'num', f: x => '<b>' + money(x.inv) + '</b>' }, { h: 'Capital %', c: 'num', f: x => x.invPct + '%' },
     { h: 'Profit share', c: 'num', f: x => x.Share + '%' }, { h: 'Period profit', c: 'num', f: x => `<span class="${cls(x.rangeShare)}">${money(x.rangeShare)}</span>` },
     { h: 'All-time earned', c: 'num', f: x => money(x.totalShare) }, { h: 'Withdrawn', c: 'num', f: x => money(x.withdrawn) },
     { h: 'Profit balance', c: 'num', f: x => `<b class="${cls(x.balance)}">${money(x.balance)}</b>` }], rows)}</div>
-  <div class="panel"><h3>💼 Investment history</h3>${tableHtml([
-    { h: 'Date', f: x => x.Date }, { h: 'Partner', f: x => esc(pname(x.PartnerID)) }, { h: 'Type', f: x => `<span class="badge ${x.Type}">${x.Type === 'Return' ? 'Capital return' : 'Investment'}</span>` },
+  <div class="panel"><h3>${t('💼 Investment history')}</h3>${tableHtml([
+    { h: 'Date', f: x => esc(x.Date) }, { h: 'Partner', f: x => esc(pname(x.PartnerID)) }, { h: 'Type', f: x => `<span class="badge ${x.Type}">${x.Type === 'Return' ? t('Capital return') : t('Investment')}</span>` },
     { h: 'Amount', c: 'num', f: x => money(x.Amount) }, { h: 'Note', f: x => esc(x.Note) },
-    { h: '', f: x => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteInvestment','${x.ID}','investment record')">Del</button>` : '' }], DB.Investments.slice().reverse())}</div>
-  <div class="panel"><h3>Profit withdrawal history</h3>${tableHtml([
-    { h: 'Date', f: x => x.Date }, { h: 'Partner', f: x => esc(pname(x.PartnerID)) }, { h: 'Amount', c: 'num', f: x => money(x.Amount) }, { h: 'Note', f: x => esc(x.Note) },
-    { h: '', f: x => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteWithdrawal','${x.ID}','withdrawal')">Del</button>` : '' }], DB.Withdrawals.slice().reverse())}</div>`);
+    { h: '', f: x => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteInvestment','${x.ID}','investment record')">${t('Del')}</button>` : '' }], DB.Investments.slice().reverse())}</div>
+  <div class="panel"><h3>${t('Profit withdrawal history')}</h3>${tableHtml([
+    { h: 'Date', f: x => esc(x.Date) }, { h: 'Partner', f: x => esc(pname(x.PartnerID)) }, { h: 'Amount', c: 'num', f: x => money(x.Amount) }, { h: 'Note', f: x => esc(x.Note) },
+    { h: '', f: x => isAdm() ? `<button class="btn sm red" onclick="H.del('deleteWithdrawal','${x.ID}','withdrawal')">${t('Del')}</button>` : '' }], DB.Withdrawals.slice().reverse())}</div>`);
 };
 H.editPartners = () => {
   const f = [];
-  DB.Partners.forEach((p, i) => { f.push({ k: 'n' + i, label: 'Partner ' + (i + 1) + ' name', val: p.Name }); f.push({ k: 's' + i, label: 'Profit share %', type: 'number', val: p.Share }); });
+  DB.Partners.forEach((p, i) => { f.push({ k: 'n' + i, label: tf('Partner {0} name', i + 1), val: p.Name }); f.push({ k: 's' + i, label: 'Profit share %', type: 'number', val: p.Share }); });
   openForm('Edit partner shares (must total 100%)', f, d => {
     const list = DB.Partners.map((p, i) => ({ ID: p.ID, Name: d['n' + i], Share: d['s' + i] }));
     return mutate('savePartners', { list }, 'Shares saved');
@@ -734,10 +956,10 @@ H.newWithdrawal = () => openForm('Partner profit withdrawal', [
 ], d => mutate('addWithdrawal', d, 'Withdrawal saved'));
 
 /* ============================ USERS ============================ */
-PG.users = () => listPage('Users', '<button class="btn" onclick="H.editUser()">+ Add User</button>', DB.Users, [
-  { h: 'Username', f: r => '<b>' + esc(r.Username) + '</b>' }, { h: 'Full name', f: r => esc(r.FullName) }, { h: 'Role', f: r => `<span class="badge">${r.Role}</span>` },
-  { h: 'Active', f: r => r.Active === 'Yes' ? '<span class="badge ok">Yes</span>' : '<span class="badge low">No</span>' }, { h: 'Created', f: r => r.Created },
-  { h: '', f: r => `<button class="btn sm ghost" onclick="H.editUser('${r.ID}')">Edit</button>` }
+PG.users = () => listPage('Users', `<button class="btn" onclick="H.editUser()">${t('+ Add User')}</button>`, DB.Users, [
+  { h: 'Username', f: r => '<b>' + esc(r.Username) + '</b>' }, { h: 'Full name', f: r => esc(r.FullName) }, { h: 'Role', f: r => `<span class="badge">${t(esc(r.Role))}</span>` },
+  { h: 'Active', f: r => r.Active === 'Yes' ? `<span class="badge ok">${t('Yes')}</span>` : `<span class="badge low">${t('No')}</span>` }, { h: 'Created', f: r => esc(r.Created) },
+  { h: '', f: r => `<button class="btn sm ghost" onclick="H.editUser('${r.ID}')">${t('Edit')}</button>` }
 ]);
 H.editUser = id => {
   const u = id ? DB.Users.find(x => x.ID === id) : {};
@@ -750,30 +972,30 @@ H.editUser = id => {
 };
 
 /* ============================ SETTINGS ============================ */
-PG.settings = () => view(`<div class="bar"><h2>Settings</h2></div>
+const CALC_TXT = 'Gross profit = Sale total − (quantity × average cost). Net profit = Gross profit − Expenses. Net profit is shared by profit % (default 40 / 30 / 30). Capital = investments − capital returns. Cash in hand = capital + money received from sales − money paid for purchases − expenses − profit withdrawals.';
+PG.settings = () => view(`<div class="bar"><h2>${t('Settings')}</h2></div>
   <div class="panel" style="max-width:520px">
-    <label class="fld"><span>Business name</span><input id="sb" value="${esc(SET.BusinessName)}"></label><br>
-    <label class="fld"><span>Currency symbol</span><input id="sc" value="${esc(SET.Currency)}"></label><br>
-    <button class="btn" onclick="H.saveSet()">Save settings</button>
+    <label class="fld"><span>${t('Business name')}</span><input id="sb" value="${esc(SET.BusinessName)}"></label><br>
+    <label class="fld"><span>${t('Currency symbol')}</span><input id="sc" value="${esc(SET.Currency)}"></label><br>
+    <button class="btn" onclick="H.saveSet()">${t('Save settings')}</button>
   </div>
 
   <div class="panel" style="max-width:520px">
-    <h3>Backup</h3>
-    <p class="small">Download all business data (products, sales, purchases, orders, expenses, partners, investments, withdrawals, users) as a JSON backup file.</p>
-    <button class="btn blu" onclick="H.backupData()">Download Backup (JSON)</button>
+    <h3>${t('Backup')}</h3>
+    <p class="small">${t('Download all business data (products, sales, purchases, orders, expenses, partners, investments, withdrawals, users) as a JSON backup file.')}</p>
+    <button class="btn blu" onclick="H.backupData()">${t('Download Backup (JSON)')}</button>
   </div>
 
   <div class="panel" style="max-width:520px">
-    <h3 style="color:#b91c1c">Reset Data</h3>
-    <p class="small">This will permanently clear transaction/data sheets from Google Sheets. Use backup first.</p>
-    <label class="chk"><input type="checkbox" id="keepPartners" checked> Keep partners & shares</label>
-    <label class="chk"><input type="checkbox" id="keepUsers" checked> Keep users (uncheck to reset to default admin only)</label>
-    <label class="fld"><span>Type RESET to confirm</span><input id="resetWord" placeholder="RESET"></label><br>
-    <button class="btn red" onclick="H.resetData()">Reset Data</button>
+    <h3 style="color:#b91c1c">${t('Reset Data')}</h3>
+    <p class="small">${t('This will permanently clear transaction/data sheets from Google Sheets. Use backup first.')}</p>
+    <label class="chk"><input type="checkbox" id="keepPartners" checked> ${t('Keep partners & shares')}</label>
+    <label class="chk"><input type="checkbox" id="keepUsers" checked> ${t('Keep users (uncheck to reset to default admin only)')}</label>
+    <label class="fld"><span>${t('Type RESET to confirm')}</span><input id="resetWord" placeholder="RESET"></label><br>
+    <button class="btn red" onclick="H.resetData()">${t('Reset Data')}</button>
   </div>
 
-  <div class="panel"><h3>How it is calculated</h3><p>Gross profit = Sale total − (quantity × average cost). Net profit = Gross profit − Expenses.
-  Net profit is shared by profit % (default 40 / 30 / 30). Capital = investments − capital returns. Cash in hand = capital + money received from sales − money paid for purchases − expenses − profit withdrawals.</p></div>`);
+  <div class="panel"><h3>${t('How it is calculated')}</h3><p>${t(CALC_TXT)}</p></div>`);
 
 H.saveSet = () => run(async () => {
   SET = await api('saveSettings', { BusinessName: $('#sb').value, Currency: $('#sc').value });
@@ -784,28 +1006,29 @@ H.backupData = () => run(async () => {
   const data = await api('backupData', {});
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  const d = new Date(), name = `fpb-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const d = new Date(), name = `cpb-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Backup downloaded');
 });
 
 H.resetData = () => run(async () => {
   const confirmWord = ($('#resetWord').value || '').trim();
   if (confirmWord !== 'RESET') { toast('Type RESET to confirm', true); return; }
-  if (!confirm('This will clear data from Google Sheets. Continue?')) return;
-  await api('resetData', { confirm: confirmWord, keepPartners: $('#keepPartners').checked, keepUsers: $('#keepUsers').checked });
-  toast('Data reset complete');
-  // refresh full state
+  if (!confirm(t('This will clear data from Google Sheets. Continue?'))) return;
+  const keepUsers = $('#keepUsers').checked;
+  await api('resetData', { confirm: confirmWord, keepPartners: $('#keepPartners').checked, keepUsers });
+  if (!keepUsers) { doLogout(); toast('Users were reset. Login again with the default admin account.'); return; }
   const r = await api('bootstrap', {});
-  if (r && r.user) { start({ user: r.user, settings: r.settings, data: r.data || DB }); go('settings'); }
-  else { go('settings'); }
+  start(r); go('settings');
+  toast('Data reset complete');
 });
 
 /* ============================ COMMON ACTIONS ============================ */
 H.bill = id => {
   const s = DB.Sales.find(x => String(x.ID) === String(id));
-  if (!s) return toast('Sale not found', true);
-  const biz = esc(SET.BusinessName || 'FPB Pro');
+  if (!s) return toast(t('Sale not found'), true);
+  const biz = esc(SET.BusinessName || 'CPB Pro');
   const rows = `
     <tr>
       <td>${esc(s.ProductName || '')}</td>
@@ -814,10 +1037,10 @@ H.bill = id => {
       <td style="text-align:right">${money(s.Discount || 0)}</td>
       <td style="text-align:right">${money(s.Total)}</td>
     </tr>`;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const html = `<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bill ${esc(s.ID)}</title>
   <style>
-    body{font-family:Arial,sans-serif;margin:24px;color:#111}
+    body{font-family:Arial,'Noto Sans Bengali','Nirmala UI','Bangla Sangam MN',sans-serif;margin:24px;color:#111}
     .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
     h1{margin:0;font-size:24px}.mut{color:#555;font-size:13px}
     table{width:100%;border-collapse:collapse;margin-top:16px}
@@ -832,55 +1055,55 @@ H.bill = id => {
     @media print{.actions{display:none} body{margin:0}}
   </style></head><body>
     <div class="head">
-      <div><h1>${biz}</h1><div class="mut">Sales Invoice / Bill</div></div>
+      <div><h1>${biz}</h1><div class="mut">${t('Sales Invoice / Bill')}</div></div>
       <div style="text-align:right">
-        <div><b>Bill No:</b> ${esc(s.ID)}</div>
-        <div><b>Date:</b> ${esc(s.Date || '')}</div>
-        <div><b>Sold by:</b> ${esc(s.By || '')}</div>
+        <div><b>${t('Bill No:')}</b> ${esc(s.ID)}</div>
+        <div><b>${t('Date:')}</b> ${esc(s.Date || '')}</div>
+        <div><b>${t('Sold by:')}</b> ${esc(s.By || '')}</div>
       </div>
     </div>
-    <div><b>Customer:</b> ${esc(s.Customer || 'Walk-in')}</div>
-    ${s.Note ? `<div><b>Note:</b> ${esc(s.Note)}</div>` : ''}
+    <div><b>${t('Customer:')}</b> ${esc(t(s.Customer || 'Walk-in'))}</div>
+    ${s.Note ? `<div><b>${t('Note:')}</b> ${esc(s.Note)}</div>` : ''}
     <table>
-      <thead><tr><th>Product</th><th style="text-align:center">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Discount</th><th style="text-align:right">Total</th></tr></thead>
+      <thead><tr><th>${t('Product')}</th><th style="text-align:center">${t('Qty')}</th><th style="text-align:right">${t('Price')}</th><th style="text-align:right">${t('Discount')}</th><th style="text-align:right">${t('Total')}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="totals">
-      <div><span>Subtotal</span><span>${money((+s.Qty||0) * (+s.UnitPrice||0))}</span></div>
-      <div><span>Discount</span><span>${money(s.Discount || 0)}</span></div>
-      <div class="grand"><span>Grand Total</span><span>${money(s.Total)}</span></div>
-      <div><span>Paid</span><span>${money(s.Paid)}</span></div>
-      <div><span>Due</span><span>${money(s.Due)}</span></div>
+      <div><span>${t('Subtotal')}</span><span>${money((+s.Qty||0) * (+s.UnitPrice||0))}</span></div>
+      <div><span>${t('Discount')}</span><span>${money(s.Discount || 0)}</span></div>
+      <div class="grand"><span>${t('Grand Total')}</span><span>${money(s.Total)}</span></div>
+      <div><span>${t('Paid')}</span><span>${money(s.Paid)}</span></div>
+      <div><span>${t('Due')}</span><span>${money(s.Due)}</span></div>
     </div>
-    <div class="foot">Thank you for your business.<br>Generated from FPB Pro • ${new Date().toLocaleString()}</div>
-    <div class="actions"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn" onclick="window.close()">Close</button></div>
-    <script>window.onload=function(){ setTimeout(function(){ window.print(); }, 250); };</` + `script>
+    <div class="foot">${t('Thank you for your business.')}<br>${t('Generated from CPB Pro')} • ${new Date().toLocaleString()}</div>
+    <div class="actions"><button class="btn" onclick="window.print()">${t('Print / Save PDF')}</button><button class="btn" onclick="window.close()">${t('Close')}</button></div>
   </body></html>`;
   const w = window.open('', '_blank');
-  if (!w) { toast('Popup blocked. Allow popups to generate bill.', true); return; }
+  if (!w) { toast(t('Popup blocked. Allow popups to generate bill.'), true); return; }
   w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 350);
 };
 
-H.chpw = () => openForm('Change password', [
-  { k: 'oldPassword', label: 'Old password', type: 'password', full: true }, { k: 'newPassword', label: 'New password (min 6)', type: 'password', full: true }
-], d => api('changePassword', d).then(() => toast('Password changed')));
-H.pay = (type, id, due) => openForm((type === 'Sales' ? 'Collect payment – ' : 'Pay supplier – ') + id, [
-  { k: 'amount', label: 'Amount (due ' + money(due) + ')', type: 'number', val: due, full: true }
-], d => mutate('payDue', { type, id, amount: d.amount }, 'Payment saved'));
+H.chpw = () => openForm(t('Change password'), [
+  { k: 'oldPassword', label: t('Old password'), type: 'password', full: true }, { k: 'newPassword', label: t('New password (min 6)'), type: 'password', full: true }
+], d => api('changePassword', d).then(() => toast(t('Password changed'))));
+H.pay = (type, id, due) => openForm(tf(type === 'Sales' ? 'Collect payment – {0}' : 'Pay supplier – {0}', id), [
+  { k: 'amount', label: tf('Amount (due {0})', money(due)), type: 'number', val: due, full: true }
+], d => mutate('payDue', { type, id, amount: d.amount }, t('Payment saved')));
 H.del = (action, id, what) => {
-  if (!confirm('Delete this ' + what + '? Stock will be adjusted where needed.')) return;
-  run(() => mutate(action, { id }, 'Deleted'));
+  if (!confirm(tf('Delete this {0}? Stock will be adjusted where needed.', what))) return;
+  run(() => mutate(action, { id }, t('Deleted')));
 };
 
 /* ============================ BOOT (resume session) ============================ */
 (function () {
   if (!TOKEN) return;
   busy(true);
-  google.script.run
-    .withSuccessHandler(r => { busy(false); if (r && r.ok) start(r.data); else doLogout(true); })
-    .withFailureHandler(() => { busy(false); doLogout(true); })
-    .api(TOKEN, 'bootstrap', {});
+  api('bootstrap', {}, true)
+    .then(r => { busy(false); start(r); })
+    .catch(e => { busy(false); if (!/SESSION_EXPIRED/.test(e.message)) toast(e.message, true); });
 })();
 </script>
+
 </body>
 </html>
