@@ -457,8 +457,13 @@ async function run(fn) { try { await fn(); } catch (e) { toast(e.message, true);
 /* ============================ LOGIN ============================ */
 (function initLogin() {
   applyLang();
-  const u = LS.g('cpb_user');
-  if (u) { $('#lu').value = u; $('#remU').checked = true; setTimeout(() => $('#lp').focus(), 50); }
+  const u = LS.g('cpb_user'), p = LS.g('cpb_pass');
+  if (u) {
+    $('#lu').value = u;
+    if (p) { try { $('#lp').value = atob(p); } catch (e) {} }
+    $('#remU').checked = true;
+    setTimeout(() => $('#lp').focus(), 50);
+  }
 })();
 function togglePw() { const i = $('#lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('#pwb').textContent = show ? '🙈' : '👁️'; }
 function doLogin() {
@@ -471,8 +476,8 @@ function doLogin() {
     if (!r.ok) { $('#lerr').textContent = trErr(r.error); return; }
     TOKEN = r.token;
     const remember = $('#remU').checked;
-    if (remember) { LS.s('cpb_user', u); LS.s('cpb_t', TOKEN); SS.d('cpb_t'); }
-    else { LS.d('cpb_user'); LS.d('cpb_t'); SS.s('cpb_t', TOKEN); }
+    if (remember) { LS.s('cpb_user', u); LS.s('cpb_pass', btoa(p)); LS.s('cpb_t', TOKEN); SS.d('cpb_t'); }
+    else { LS.d('cpb_user'); LS.d('cpb_pass'); LS.d('cpb_t'); SS.s('cpb_t', TOKEN); }
     $('#lp').value = '';
     start(r);
   };
@@ -504,10 +509,12 @@ function doLogout(silent) {
     if (inGAS()) google.script.run.logout(TOKEN);
     else fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', token: TOKEN }) }).catch(()=>{});
   }
-  TOKEN = null; USER = null; LS.d('cpb_t'); SS.d('cpb_t');
+  TOKEN = null; USER = null; LS.d('cpb_t'); LS.d('cpb_pass'); SS.d('cpb_t');
   toggleSide(false);
   $('#app').hidden = true; $('#login').hidden = false; $('#lp').value = '';
-  const u = LS.g('cpb_user'); if (u) $('#lu').value = u;
+  const u = LS.g('cpb_user'), p = LS.g('cpb_pass');
+  if (u) $('#lu').value = u;
+  if (p) { try { $('#lp').value = atob(p); } catch (e) {} }
   if (silent) toast(t('Session expired. Please login again.'), true);
 }
 
