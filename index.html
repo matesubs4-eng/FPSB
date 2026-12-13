@@ -404,7 +404,7 @@ const sm = (a, k) => r2(a.reduce((t, x) => t + (Number(x[k]) || 0), 0));
 const pname = id => (DB.Partners.find(p => p.ID === id) || {}).Name || '?';
 
 // ===== CONFIG: paste your deployed Google Apps Script Web App URL here =====
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw9KLsUsGvRpMs7hRa5lEjbdeKIfNx4FqK4fO9or2o2gkVB-DoeSsZfa-VHR6bg8MRo/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby0o_z5C1ixG9XC1CgPqbYGJ1aqLuVWTnOoqp3_FHJZzWoAG5Q8Tpi8THssGLjK_P2H/exec';
 
 const inGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
 
@@ -629,6 +629,15 @@ function listPage(title, addBtn, rows, cols, newestFirst) {
   $('#q').oninput = draw; draw();
 }
 const POLY_CATS = ['Poly Bag','Shopping Bag','Garbage Bag','Roll Sheet','LDPE','HDPE','PP','Packaging Material','Raw Material','Plastic Item','Other'];
+const DEFAULT_PRODUCTS = [
+  { SKU: 'PP-4"×6"', Name: 'PP-4"×6"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 },
+  { SKU: 'PP-5"×7"', Name: 'PP-5"×7"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 },
+  { SKU: 'PP-6"×9"', Name: 'PP-6"×9"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 },
+  { SKU: 'PP-8"×12"', Name: 'PP-8"×12"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 },
+  { SKU: 'PP-10"×15"', Name: 'PP-10"×15"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 },
+  { SKU: 'PP-12"×18"', Name: 'PP-12"×18"', Category: 'PP', Unit: 'bundle', CostPrice: 0, SellPrice: 0, Stock: 0, MinStock: 0 }
+];
+
 const catOpts = (cur) => {
   const list = POLY_CATS.slice();
   if (cur && !list.includes(cur)) list.unshift(cur);
@@ -988,9 +997,15 @@ PG.settings = () => view(`<div class="bar"><h2>${t('Settings')}</h2></div>
   </div>
 
   <div class="panel" style="max-width:520px">
-    <h3>${t('Backup')}</h3>
+    <h3>${t('Backup & Restore')}</h3>
     <p class="small">${t('Download all business data (products, sales, purchases, orders, expenses, partners, investments, withdrawals, users) as a JSON backup file.')}</p>
     <button class="btn blu" onclick="H.backupData()">${t('Download Backup (JSON)')}</button>
+    <div style="margin-top:16px">
+      <p class="small">${t('Restore data from a JSON backup file. This will OVERWRITE existing data.')}</p>
+      <input type="file" id="restoreFile" accept=".json" style="margin-bottom:8px">
+      <label class="fld"><span>${t('Type RESTORE to confirm')}</span><input id="restoreWord" placeholder="RESTORE"></label>
+      <button class="btn amb" onclick="H.restoreData()">${t('Restore Data')}</button>
+    </div>
   </div>
 
   <div class="panel" style="max-width:520px">
@@ -1018,6 +1033,23 @@ H.backupData = () => run(async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Backup downloaded');
 });
+
+H.restoreData = () => {
+  const file = $('#restoreFile').files[0];
+  if (!file) { toast('Select a file first', true); return; }
+  const reader = new FileReader();
+  reader.onload = e => run(async () => {
+    const confirmWord = ($('#restoreWord').value || '').trim();
+    if (confirmWord !== 'RESTORE') { toast('Type RESTORE to confirm', true); return; }
+    if (!confirm('This will OVERWRITE your current data with the backup. Continue?')) return;
+    const data = JSON.parse(e.target.result);
+    await api('restoreData', { confirm: confirmWord, data: data.data });
+    const r = await api('bootstrap', {});
+    start(r); go('settings');
+    toast('Data restored successfully');
+  });
+  reader.readAsText(file);
+};
 
 H.resetData = () => run(async () => {
   const confirmWord = ($('#resetWord').value || '').trim();
