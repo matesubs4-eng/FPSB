@@ -404,7 +404,7 @@ const sm = (a, k) => r2(a.reduce((t, x) => t + (Number(x[k]) || 0), 0));
 const pname = id => (DB.Partners.find(p => p.ID === id) || {}).Name || '?';
 
 // ===== CONFIG: paste your deployed Google Apps Script Web App URL here =====
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw2WPDXYhYMjyTaCSbaXm4V1flfTNFYqdB8lbVhhEKbZz-NAmxK_3yCqv5CLH5_7M5UUA/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGc0buLn7mHk9BpAzbC-EBPosl_TiED9mSomP3N4a2_C_KSz9ZP-aw_dhhqY5aACSWUg/exec';
 
 const inGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
 
@@ -767,10 +767,31 @@ function downloadCSV(name, rows) {
 
 function generateReportCSV() {
   const r = buildReport(window._rf || monthRange()[0], window._rt || monthRange()[1]);
-  const rows = [['Report', `${r.from} to ${r.to}`], [], ['Metric','Amount'], ...r.metrics.map(m => [m[0], m[1]]), [], ['Top Products'], ['Product','Qty','Revenue','Profit']];
-  r.top.forEach(x => rows.push([x.name, x.qty, x.revenue, x.profit]));
-  downloadCSV(`cpb-report-${r.from}-to-${r.to}.csv`, rows);
-  toast('Report CSV generated');
+  const rows = [
+    ['CPB Pro - Advanced Business Report', `${r.from} to ${r.to}`],
+    [],
+    ['SUMMARY METRICS'],
+    ['Metric', 'Amount'],
+    ...r.metrics.map(m => [m[0], m[1]]),
+    [],
+    ['TOP PRODUCTS BY PROFIT'],
+    ['Product', 'Qty', 'Revenue', 'Profit'],
+    ...r.top.map(x => [x.name, x.qty, x.revenue, x.profit]),
+    [],
+    ['DETAILED SALES RECORDS'],
+    ['ID', 'Date', 'Customer', 'Product', 'Qty', 'Unit Price', 'Discount', 'Total', 'Cost Total', 'Profit', 'Paid', 'Due', 'Note', 'By'],
+    ...DB.Sales.map(x => [x.ID, x.Date, x.Customer, x.ProductName, x.Qty, x.UnitPrice, x.Discount, x.Total, x.CostTotal, x.Profit, x.Paid, x.Due, x.Note, x.By]),
+    [],
+    ['DETAILED PURCHASES RECORDS'],
+    ['ID', 'Date', 'Supplier', 'Product', 'Qty', 'Unit Cost', 'Total', 'Paid', 'Due', 'Note', 'By'],
+    ...DB.Purchases.map(x => [x.ID, x.Date, x.Supplier, x.ProductName, x.Qty, x.UnitCost, x.Total, x.Paid, x.Due, x.Note, x.By]),
+    [],
+    ['DETAILED EXPENSES RECORDS'],
+    ['ID', 'Date', 'Category', 'Description', 'Amount', 'By'],
+    ...DB.Expenses.map(x => [x.ID, x.Date, x.Category, x.Description, x.Amount, x.By])
+  ];
+  downloadCSV(`cpb-advanced-report-${r.from}-to-${r.to}.csv`, rows);
+  toast('Advanced Report CSV generated');
 }
 
 function printReport() {
@@ -787,7 +808,7 @@ PG.report = () => {
       <button class="btn" onclick="window._rf=$('#rf').value;window._rt=$('#rt').value;PG.report()">${t('Apply')}</button>
       <button class="btn ghost" onclick="window._rf='';window._rt='';PG.report()">${t('This month')}</button>
       <button class="btn ghost" onclick="window._rf='2000-01-01';window._rt='2100-12-31';PG.report()">${t('All time')}</button>
-      <button class="btn blu" onclick="generateReportCSV()">${t('Generate CSV')}</button>
+      <button class="btn blu" onclick="generateReportCSV()">${t('Generate Advanced CSV')}</button>
       <button class="btn ghost" onclick="printReport()">${t('Print')}</button>
     </div>
     <div class="cards">
@@ -833,7 +854,7 @@ H.editProduct = id => {
 H.delProduct = id => { if (confirm(t('Delete this product?'))) run(() => mutate('deleteProduct', { id }, 'Deleted')); };
 
 /* ============================ PURCHASES ============================ */
-PG.purchases = () => listPage('Buy / Purchase', `<button class="btn" onclick="H.newPurchase()">${t('+ New Purchase')}</button>`, DB.Purchases, [
+PG.purchases = () => listPage('Buy / Purchase', `<button class="btn amb" onclick="H.payAll('Purchases')">${t('Pay All Due')}</button><button class="btn" onclick="H.newPurchase()">${t('+ New Purchase')}</button>`, DB.Purchases, [
   { h: 'Date', f: r => esc(r.Date) }, { h: 'ID', f: r => esc(r.ID) }, { h: 'Supplier', f: r => esc(r.Supplier) }, { h: 'Product', f: r => esc(r.ProductName) },
   { h: 'Qty', c: 'num', f: r => qf(r.Qty) }, { h: 'Unit Cost', c: 'num', f: r => money(r.UnitCost) }, { h: 'Total', c: 'num', f: r => '<b>' + money(r.Total) + '</b>' },
   { h: 'Paid', c: 'num', f: r => money(r.Paid) }, { h: 'Due', c: 'num', f: r => r.Due > 0 ? `<span class="neg">${money(r.Due)}</span>` : '—' },
@@ -860,7 +881,7 @@ PG.sales = () => {
   ];
   cols.push({ h: 'Profit', c: 'num', f: r => `<span class="${cls(r.Profit)}">${money(r.Profit)}</span>` });
   cols.push({ h: '', f: r => `<button class="btn sm ghost" onclick="H.bill('${r.ID}')">${t('Bill')}</button>` + (r.Due > 0 ? `<button class="btn sm blu" onclick="H.pay('Sales','${r.ID}',${r.Due})">${t('Collect')}</button>` : '') + (isAdm() ? `<button class="btn sm red" onclick="H.del('deleteSale','${r.ID}','sale')">${t('Del')}</button>` : '') });
-  listPage('Sell', `<button class="btn" onclick="H.newSale()">${t('+ New Sale')}</button>`, DB.Sales, cols, true);
+  listPage('Sell', `<button class="btn amb" onclick="H.payAll('Sales')">${t('Collect All Due')}</button><button class="btn" onclick="H.newSale()">${t('+ New Sale')}</button>`, DB.Sales, cols, true);
 };
 H.newSale = () => {
   const ps = DB.Products; if (!ps.length) return toast('Add a product first', true);
@@ -1129,6 +1150,30 @@ H.chpw = () => openForm(t('Change password'), [
 H.pay = (type, id, due) => openForm(tf(type === 'Sales' ? 'Collect payment – {0}' : 'Pay supplier – {0}', id), [
   { k: 'amount', label: tf('Amount (due {0})', money(due)), type: 'number', val: due, full: true }
 ], d => mutate('payDue', { type, id, amount: d.amount }, t('Payment saved')));
+H.payAll = (type) => {
+  const field = type === 'Purchases' ? 'Supplier' : 'Customer';
+  const names = [...new Set(DB[type].filter(x => x.Due > 0).map(x => x[field]))].sort();
+  if (!names.length) return toast('No dues found', true);
+  openForm(type === 'Sales' ? 'Collect All Due' : 'Pay All Due', [
+    { k: 'name', label: type === 'Sales' ? 'Customer' : 'Supplier', type: 'select', opts: names.map(n => ({ v: n, l: n })) },
+    { k: 'amount', label: 'Amount', type: 'number', full: true }
+  ], d => mutate('payAllDue', { type, name: d.name, amount: d.amount }, t('Payment saved')), 
+  () => {
+    const s = $('#f_name'), fill = () => {
+      const due = r2(DB[type].filter(x => x[field] === s.value).reduce((t, x) => t + (Number(x.Due) || 0), 0));
+      $('#f_amount').value = due;
+      $('label[for="f_amount"] span').textContent = tf('Amount (total due {0})', money(due));
+    };
+    // fix label query
+    const lbl = $('#f_amount').previousElementSibling;
+    const fill2 = () => {
+      const due = r2(DB[type].filter(x => x[field] === s.value).reduce((t, x) => t + (Number(x.Due) || 0), 0));
+      $('#f_amount').value = due;
+      if (lbl) lbl.textContent = tf('Amount (total due {0})', money(due));
+    };
+    s.onchange = fill2; fill2();
+  });
+};
 H.del = (action, id, what) => {
   if (!confirm(tf('Delete this {0}? Stock will be adjusted where needed.', what))) return;
   run(() => mutate(action, { id }, t('Deleted')));
